@@ -514,7 +514,7 @@ const HeapPage = () => {
       algoInfo={HEAP_ALGO_INFO[activeOp] ?? null}
       helper={{ text: phaseLabel || ' ', defaultVisible: true }}
     >
-      <div className="flex flex-col h-screen bg-background font-audiowide shell">
+      <div className="flex flex-col h-screen bg-background shell">
         {/* ── Toolbar ──────────────────────────────────────────────────────── */}
         <div className="sticky w-full backdrop-blur z-10 border-b border-border/40">
           <div className="flex flex-wrap items-center gap-2 px-4 py-2">

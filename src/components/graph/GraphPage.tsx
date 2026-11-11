@@ -16,6 +16,7 @@ import AlgoBookShell from '@/components/AlgoBookShell';
 import { GRAPH_ALGO_INFO } from '@/constants/algoInfo';
 import ColorLegend, { TREE_GRAPH_LEGEND } from '../ColorLegend';
 import ControllerFooter from '@/components/ControllerFooter';
+import LibraryBackButton from '@/components/LibraryBackButton';
 import algorithms from './graphConfig';
 import {
   runBFS,
@@ -654,6 +655,7 @@ const GraphPage = () => {
         <div className="algo-toolbar w-full mt-0 sm:px-8">
           {/* Dynamic Inputs */}
           <div className="left-section flex flex-wrap justify-start items-center gap-2">
+            <LibraryBackButton />
             {currentConfig.startNode && (
               <input
                 className="input w-[120px]"
@@ -679,12 +681,12 @@ const GraphPage = () => {
             <div className="flex flex-wrap gap-1 ml-1">
               <input
                 className="input max-w-[140px]"
-                placeholder="No. of Nodes"
+                placeholder="Nodes"
                 value={numNodes}
                 onChange={(e) => setNumNodes(e.target.value)}
               />
               <button onClick={onRandom} className="btn-neutral">
-                Generate Random
+                Generate random
               </button>
             </div>
 

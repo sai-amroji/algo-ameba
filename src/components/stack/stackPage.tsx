@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import AlgoBookShell from '@/components/AlgoBookShell';
 import { STACK_ALGO_INFO } from '@/constants/algoInfo';
 import ColorLegend, { STACK_LEGEND } from '../ColorLegend';
+import LibraryBackButton from '@/components/LibraryBackButton';
 
 type Status = 'popping' | 'pushing';
 type StackItem = { id: number; value: number; status: Status };
@@ -32,6 +33,13 @@ const ALGO_OPTIONS: string[] = [
   'monotonic inc stack',
   'monotonic dec stack',
 ];
+
+const OPERATION_LABELS: Record<string, string> = {
+  push: 'Push',
+  pop: 'Pop',
+  peek: 'Peek',
+  clear: 'Clear',
+};
 
 const StackPage = () => {
   const [algo, setAlgo] = useState('stack');
@@ -390,13 +398,14 @@ const StackPage = () => {
         defaultVisible: true,
       }}
     >
-      <div className="min-h-screen flex flex-col bg-background font-audiowide">
+      <div className="min-h-screen flex flex-col bg-background">
         {/* Navbar */}
-        <div className="flex flex-wrap justify-between items-center min-h-14 py-3 px-6 gap-3 border-0">
+        <div className="algo-toolbar">
           <div className="flex items-center gap-3">
+            <LibraryBackButton />
             <Input
               className="input w-32"
-              placeholder="value"
+              placeholder="Value"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyUp={(e) => {
@@ -423,12 +432,12 @@ const StackPage = () => {
                     }
                     onClick={() => handleOperation(op)}
                   >
-                    {op}
+                    {OPERATION_LABELS[op] ?? op}
                   </button>
                 ))}
             </div>
             <button className="btn-neutral" onClick={generateRandom}>
-              Generate Random
+              Generate random
             </button>
           </div>
 
@@ -453,7 +462,7 @@ const StackPage = () => {
         <div className="flex-1 flex canvas border-0 justify-center items-start pt-10 px-8">
           <div className="flex flex-col items-center gap-2">
             {/* TOP label */}
-            <span className="text-[11px] font-mono mb-1 muted-text">TOP ↓</span>
+            <span className="text-[11px] font-mono mb-1 muted-text">Top ↓</span>
 
             {/* Stack column */}
             <div
@@ -462,7 +471,7 @@ const StackPage = () => {
               border-2 rounded-2xl viz-canvas px-4 py-5"
             >
               {stack.length === 0 && (
-                <p className="muted-text font-mono text-sm tracking-widest mt-auto mb-auto">
+                <p className="muted-text font-mono text-sm mt-auto mb-auto">
                   — empty —
                 </p>
               )}
@@ -501,7 +510,7 @@ const StackPage = () => {
 
             {/* BOTTOM label */}
             <span className="text-[11px] font-mono mt-1 muted-text">
-              BOTTOM
+              Bottom
             </span>
           </div>
         </div>

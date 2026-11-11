@@ -25,16 +25,22 @@ const FloatingHelper = ({
   algo,
   boundsRef,
 }: FloatingHelperProps) => {
-  const [visible, setVisible] = useState(defaultVisible);
+  const [visible, setVisible] = useState(
+    () => defaultVisible && window.innerWidth >= 640
+  );
   const helperRef = useRef<HTMLDivElement>(null);
   const dragHandleRef = useRef<HTMLDivElement>(null);
   const draggableRef = useRef<Draggable[] | undefined>(undefined);
 
   const anchored = Boolean(boundsRef);
   const isEmpty = !text || text.trim() === '';
+  // On phones the toolbar is taller, so the visible card starts below it and
+  // the collapsed eye sits near the footer instead of over the actions.
   const positionClass = anchored
-    ? 'absolute top-[80px] left-3 z-30'
-    : 'fixed top-[80px] right-3 z-50';
+    ? visible
+      ? 'absolute left-3 top-[176px] z-30 sm:top-[80px]'
+      : 'absolute bottom-24 left-3 z-30 sm:bottom-auto sm:top-[80px]'
+    : 'fixed right-3 top-[80px] z-50';
 
   // Recreate Draggable whenever visibility changes to update the trigger element.
   useEffect(() => {
@@ -86,7 +92,7 @@ const FloatingHelper = ({
           title="Show helper"
           aria-label="Show helper"
         >
-          <EyeIcon className="h-5 w-5 text-brand pointer-events-none" />
+          <EyeIcon className="h-4 w-4 text-muted-foreground pointer-events-none" strokeWidth={1.5} />
         </button>
       )}
 
@@ -102,7 +108,7 @@ const FloatingHelper = ({
             resize: 'both',
             overflow: 'hidden', // outer clips; inner scrolls
             width: 'min(100vw - 1.5rem, 320px)',
-            height: '240px', // explicit → vertical resize works
+            height: '208px', // explicit → vertical resize works
             minWidth: '200px',
             maxWidth: '560px',
             minHeight: '120px',
@@ -115,26 +121,21 @@ const FloatingHelper = ({
           {/* Drag handle — only this strip initiates GSAP drag */}
           <div
             ref={dragHandleRef}
-            className="floating-helper-drag-handle flex w-full items-center justify-between gap-2 px-3 py-1.5 cursor-move select-none"
+            className="floating-helper-drag-handle flex w-full cursor-move select-none items-center justify-between gap-2 px-3 py-2"
             style={{
-              borderBottom:
-                '1px solid color-mix(in srgb, var(--border) 40%, transparent)',
+              borderBottom: '1px solid var(--border)',
               borderRadius: 'inherit',
               borderBottomLeftRadius: 0,
               borderBottomRightRadius: 0,
-              background:
-                'color-mix(in srgb, var(--panel-bg) 60%, transparent)',
+              background: 'var(--panel-bg)',
             }}
           >
-            <div className="flex items-center gap-1.5 opacity-60 pointer-events-none">
+            <div className="pointer-events-none flex items-center gap-1.5">
               <GripVerticalIcon
-                className="h-3.5 w-3.5"
-                style={{ color: 'var(--muted-text)' }}
+                className="h-3.5 w-3.5 text-muted-foreground"
+                strokeWidth={1.5}
               />
-              <span
-                className="font-mono text-[10px] tracking-widest uppercase"
-                style={{ color: 'var(--muted-text)' }}
-              >
+              <span className="font-mono text-[11px] text-muted-foreground">
                 Step log
               </span>
             </div>
@@ -161,10 +162,9 @@ const FloatingHelper = ({
           >
             <p
               id={textId}
-              className={`font-plex text-sm font-medium leading-relaxed ${
-                isEmpty ? 'italic' : 'text-foreground'
+              className={`text-sm leading-relaxed ${
+                isEmpty ? 'text-muted-foreground' : 'text-foreground'
               }`}
-              style={isEmpty ? { color: 'var(--muted-text)' } : undefined}
             >
               {isEmpty
                 ? 'Run the algorithm to see step-by-step hints here.'

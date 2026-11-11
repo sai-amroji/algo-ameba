@@ -12,6 +12,7 @@ import { type ReactNode } from 'react';
 import ControllerFooter from '@/components/ControllerFooter.tsx';
 import ColorLegend, { type LegendEntry } from '@/components/ColorLegend';
 import { useNavigate } from 'react-router-dom';
+import LibraryBackButton from '@/components/LibraryBackButton';
 
 interface Algo {
   name: string;
@@ -83,7 +84,15 @@ const SharedLayout = ({
   const navigate = useNavigate();
   return (
     <div className="shell flex flex-col h-full w-full min-h-0 bg-background">
-      <div className="algo-toolbar">
+      <div className="algo-toolbar max-sm:pt-12">
+        {/* Back to library */}
+        <div className="flex items-center gap-2 min-w-0">
+          <LibraryBackButton />
+          <span className="hidden font-mono text-[11px] text-muted-foreground xl:inline">
+            Library
+          </span>
+        </div>
+
         {/* Input Insert */}
         <div className={'flex flex-wrap items-center gap-2 min-w-0'}>
           <div className="flex items-center gap-2 min-w-0">
@@ -91,7 +100,7 @@ const SharedLayout = ({
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               className="input w-28"
-              placeholder="Insert number"
+              placeholder="Value"
               onKeyUp={(e) => {
                 if (e.code === 'Enter') {
                   handleInsert();
@@ -128,7 +137,7 @@ const SharedLayout = ({
 
           {/* Random + Clear buttons */}
           <button onClick={() => generateRandomArray()} className="btn-neutral">
-            Generate Random
+            Generate random
           </button>
           {handleClear && (
             <button onClick={handleClear} className="btn-danger">
@@ -137,33 +146,35 @@ const SharedLayout = ({
           )}
         </div>
 
-        {/* Algorithm Dropdown */}
-        <Select
-          value={selectedAlgorithm}
-          onValueChange={(value) => {
-            if (onAlgorithmChange) {
-              onAlgorithmChange(value);
-              return;
-            }
+        {/* Algorithm Dropdown — sits top-right on mobile, inline from sm */}
+        <div className="max-sm:absolute max-sm:right-4 max-sm:top-2.5 sm:w-44">
+          <Select
+            value={selectedAlgorithm}
+            onValueChange={(value) => {
+              if (onAlgorithmChange) {
+                onAlgorithmChange(value);
+                return;
+              }
 
-            const nextPath = value.startsWith('/') ? value : `/${value}`;
-            navigate(nextPath, { replace: true });
-          }}
-        >
-          <SelectTrigger className="w-44 select-trigger h-9 font-mono text-sm">
-            <SelectValue placeholder={algoMap[0].name} />
-          </SelectTrigger>
-          <SelectContent className="select-content">
-            <SelectGroup>
-              <SelectLabel>Algorithms</SelectLabel>
-              {algoMap.map((algo) => (
-                <SelectItem key={algo.value} value={algo.value}>
-                  {algo.name}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
+              const nextPath = value.startsWith('/') ? value : `/${value}`;
+              navigate(nextPath, { replace: true });
+            }}
+          >
+            <SelectTrigger className="w-44 select-trigger h-9 font-mono text-sm">
+              <SelectValue placeholder={algoMap[0].name} />
+            </SelectTrigger>
+            <SelectContent className="select-content">
+              <SelectGroup>
+                <SelectLabel>Algorithms</SelectLabel>
+                {algoMap.map((algo) => (
+                  <SelectItem key={algo.value} value={algo.value}>
+                    {algo.name}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       {/* Visualization Area */}

@@ -147,8 +147,8 @@ const AlgoSideBar = ({ isOpen, onClose, algoInfo }: AlgoSideBarProps) => {
           autoAlpha: 1,
           y: 0,
           stagger: 0.055,
-          ease: 'back.out(1.4)',
-          duration: 0.38,
+          ease: 'power2.out',
+          duration: 0.3,
         },
         '-=0.1'
       );
@@ -192,7 +192,7 @@ const AlgoSideBar = ({ isOpen, onClose, algoInfo }: AlgoSideBarProps) => {
             className="algo-sidebar-close"
             aria-label="Close algorithm panel"
           >
-            <XIcon className="h-4 w-4" />
+            <XIcon className="h-4 w-4" strokeWidth={1.5} />
           </button>
         </header>
 
@@ -200,13 +200,13 @@ const AlgoSideBar = ({ isOpen, onClose, algoInfo }: AlgoSideBarProps) => {
         {algoInfo && (
           <div className="algo-complexity-block">
             <div className="algo-complexity-item">
-              <span className="algo-complexity-label">Time Complexity</span>
+              <span className="algo-complexity-label">Time</span>
               <span className="algo-complexity-value">
                 {algoInfo.complexity.time}
               </span>
             </div>
             <div className="algo-complexity-item algo-complexity-item--right">
-              <span className="algo-complexity-label">Space Complexity</span>
+              <span className="algo-complexity-label">Space</span>
               <span className="algo-complexity-value">
                 {algoInfo.complexity.space}
               </span>

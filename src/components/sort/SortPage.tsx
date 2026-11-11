@@ -419,7 +419,7 @@ const SortPage = () => {
                 ref={(node) => {
                   barRefs.current[bar.id] = node;
                 }}
-                className={`bar w-5 sm:w-7 md:w-10 rounded-md sm:rounded-lg flex items-center justify-center font-mono text-[8px] sm:text-xs md:text-sm ${getBarColor(barStates[bar.id])}`}
+                className={`bar w-5 sm:w-7 md:w-10 rounded-t-[5px] rounded-b-[2px] flex items-center justify-center font-mono text-[8px] sm:text-xs md:text-sm ${getBarColor(barStates[bar.id])}`}
                 style={{ height: `${Math.max(Math.abs(bar.value) * 4, 30)}px` }}
               >
                 {bar.value}

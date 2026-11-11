@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import AlgoBookShell from '@/components/AlgoBookShell';
 import { QUEUE_INFO } from '@/constants/algoInfo';
 import ColorLegend, { QUEUE_LEGEND } from '../ColorLegend';
+import LibraryBackButton from '@/components/LibraryBackButton';
 
 type QueueItem = { id: number; value: number };
 
@@ -31,6 +32,17 @@ const algosOptionMap: Record<string, string[]> = {
   'monotonic inc queue': ['enqueue', 'dequeue', 'peek', 'clear'],
   'monotonic dec queue': ['enqueue', 'dequeue', 'peek', 'clear'],
   'circular queue': ['enqueue', 'dequeue', 'peek', 'clear'],
+};
+
+const OPERATION_LABELS: Record<string, string> = {
+  enqueue: 'Enqueue',
+  enqueueFirst: 'Enqueue front',
+  enqueueLast: 'Enqueue back',
+  dequeue: 'Dequeue',
+  dequeueFirst: 'Dequeue front',
+  dequeueLast: 'Dequeue back',
+  peek: 'Peek',
+  clear: 'Clear',
 };
 
 const QueuePage = () => {
@@ -403,10 +415,11 @@ const QueuePage = () => {
       algoInfo={QUEUE_INFO}
       helper={{ text: phaseLabel, defaultVisible: false }}
     >
-      <div className="min-h-screen bg-background flex flex-col font-audiowide">
+      <div className="min-h-screen bg-background flex flex-col">
         {/* Navbar */}
-        <div className="flex flex-wrap justify-between items-center min-h-14 py-3 px-6 gap-3 border-0">
+        <div className="algo-toolbar">
           <div className="flex flex-wrap items-center gap-3">
+            <LibraryBackButton />
             <Input
               className="input w-32"
               placeholder="value"
@@ -417,13 +430,13 @@ const QueuePage = () => {
               }}
             />
             <button
-              className="btn-primary "
+              className="btn-primary"
               onClick={() => handleOperation('enqueue')}
             >
               Enqueue
             </button>
-            <button className="btn-neutral " onClick={generateRandomArray}>
-              Generate Random
+            <button className="btn-neutral" onClick={generateRandomArray}>
+              Generate random
             </button>
             <div className="w-px h-6 " />
             <div className="flex gap-2 flex-wrap">
@@ -444,7 +457,7 @@ const QueuePage = () => {
                     }
                     onClick={() => handleOperation(op)}
                   >
-                    {op}
+                    {OPERATION_LABELS[op] ?? op}
                   </button>
                 ))}
               {(options.includes('enqueueFirst') ||
@@ -454,13 +467,13 @@ const QueuePage = () => {
                     className="btn-primary"
                     onClick={() => handleOperation('enqueueFirst')}
                   >
-                    Enqueue Front
+                    Enqueue front
                   </button>
                   <button
-                    className="btn-primary "
+                    className="btn-primary"
                     onClick={() => handleOperation('enqueueLast')}
                   >
-                    Enqueue Back
+                    Enqueue back
                   </button>
                 </>
               )}
@@ -488,8 +501,8 @@ const QueuePage = () => {
         <div className="flex-1 flex flex-col justify-center items-center px-8 py-6 gap-4">
           {/* Direction label */}
           <div className="flex w-full max-w-5xl justify-between text-[11px] font-mono muted-text px-1">
-            <span>FRONT</span>
-            <span>BACK</span>
+            <span>Front</span>
+            <span>Back</span>
           </div>
 
           {/* Queue row */}
@@ -499,7 +512,7 @@ const QueuePage = () => {
             border-2 rounded-2xl viz-canvas px-6 py-5"
           >
             {queue.length === 0 && (
-              <p className="muted-text font-mono text-sm tracking-widest mx-auto">
+              <p className="muted-text font-mono text-sm mx-auto">
                 — empty —
               </p>
             )}
@@ -536,7 +549,7 @@ const QueuePage = () => {
 
           {/* Arrows label row */}
           {queue.length > 0 && (
-            <div className="text-[10px] font-mono muted-text tracking-widest">
+            <div className="text-[10px] font-mono muted-text">
               ← dequeue from front &nbsp;&nbsp;|&nbsp;&nbsp; enqueue to back →
             </div>
           )}
@@ -544,8 +557,8 @@ const QueuePage = () => {
 
         {/* Footer */}
         <footer className="px-8 py-4 border-t flex justify-between items-center panel-bg">
-          <span className="text-xs font-mono muted-text">
-            {selectedAlgo.toUpperCase()}
+          <span className="text-xs font-mono muted-text capitalize">
+            {selectedAlgo}
           </span>
           <span className="text-xs font-mono text-brand">
             {activeLen} / 10 items

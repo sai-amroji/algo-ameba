@@ -7,10 +7,6 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&display=swap"
-      rel="stylesheet"
-    />
     <title>
       Algo Ameba | Interactive Data Structures & Algorithms Visualizer
     </title>
@@ -20,7 +16,7 @@
     />
     <meta
       name="keywords"
-      content="DSA visualizer, Algorithm Visualizer,Data Structure & Alogorithms,Animations,algorithm animation, Algorithms, Visulizer,Data Structure,GSAP,D3.js,React algorithm visualizer, pathfinding, Algo Ameba"
+      content="DSA visualizer, algorithm visualizer, data structures, algorithm animation, sorting, searching, trees, heaps, graphs, stacks, queues, linked lists, GSAP, D3.js, React"
     />
 
     <!-- Open Graph / Facebook (Makes links look good when shared) -->
@@ -50,17 +46,17 @@
       /* Prevent FOUC (Flash of white) before React mounts */
       html,
       body {
-        background-color: #010513;
-      } /* dark mode bg */
+        background-color: #14130f;
+      } /* dark mode: the notebook at night */
       html.light,
       html.light body {
-        background-color: #e9edf3;
-      } /* light mode bg */
+        background-color: #f4f1e9;
+      } /* light mode: warm paper */
     </style>
     <script>
       (function () {
         try {
-          var theme = localStorage.getItem('vite-ui-theme') || 'dark';
+          var theme = localStorage.getItem('vite-ui-theme') || 'light';
           if (theme === 'system') {
             theme = window.matchMedia('(prefers-color-scheme: dark)').matches
               ? 'dark'

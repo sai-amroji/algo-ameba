@@ -19,7 +19,7 @@ import { ROUTES } from '@/constants/routes';
 import { PageTransition } from '@/components/PageTransition';
 
 createRoot(document.getElementById('root')!).render(
-  <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
+  <ThemeProvider defaultTheme="light" storageKey="vite-ui-theme">
     <BrowserRouter>
       <Routes>
         <Route

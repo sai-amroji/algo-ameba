@@ -23,6 +23,7 @@ import gsap from '../../gsapSetup.ts';
 import { toast } from 'sonner';
 import AlgoBookShell from '@/components/AlgoBookShell';
 import ColorLegend, { LINKED_LIST_LEGEND } from '../ColorLegend';
+import LibraryBackButton from '@/components/LibraryBackButton';
 import {
   type ListConfig,
   type LLNode,
@@ -655,6 +656,7 @@ const LinkedListPage = () => {
         {/* ── Navbar ───────────────────────────────────────────────── */}
         <div ref={navRef} className="algo-toolbar w-full">
           <div className="flex flex-wrap items-center gap-2">
+            <LibraryBackButton />
             {/* Inputs */}
             <Input
               className="input w-24"
@@ -735,7 +737,7 @@ const LinkedListPage = () => {
             <div className="w-px h-6 bg-border mx-1" />
 
             <button onClick={generateRandom} className="btn-neutral">
-              Generate Random
+              Generate random
             </button>
           </div>
 
@@ -768,8 +770,8 @@ const LinkedListPage = () => {
               className="flex flex-col items-center justify-center w-36 h-16
               border-2 border-transparent rounded-xl viz-ptr font-mono font-bold"
             >
-              <span className="text-[9px] uppercase tracking-widest mb-0.5 opacity-60">
-                HEAD
+              <span className="text-[10px] mb-0.5 opacity-60">
+                Head
               </span>
               <span className="text-sm font-semibold">
                 {list.length > 0 ? list[0].addr : 'NULL'}

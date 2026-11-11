@@ -1,12 +1,18 @@
-import { Input } from '@/components/ui/input.tsx';
-import { ModeToggle } from '@/components/mode-toggle.tsx';
 import { useNavigate } from 'react-router-dom';
-import logo from '../../public/Ameba.png';
+import { ArrowUpRight, Search } from 'lucide-react';
 import { ROUTES } from '@/constants/routes';
-import { useEffect, useRef, useState, type MutableRefObject } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type MutableRefObject,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import * as d3 from 'd3';
 import gsap from '@/gsapSetup';
 import { useGSAP } from '@gsap/react';
+import SiteNav from '@/components/SiteNav';
 
 const RightArrow = ({ className = 'w-5 h-5' }) => (
   <svg
@@ -123,6 +129,77 @@ const getHierarchyPathId = (
   return `${parentId}-${index}`;
 };
 
+type LibraryCardProps = {
+  index: string;
+  title: string;
+  meta: string;
+  description: string;
+  cardRef: RefObject<HTMLDivElement | null>;
+  onEnter: () => void;
+  onLeave: () => void;
+  onOpen: () => void;
+  hidden?: boolean;
+  overlay?: ReactNode;
+  children: ReactNode;
+};
+
+const LibraryCard = ({
+  index,
+  title,
+  meta,
+  description,
+  cardRef,
+  onEnter,
+  onLeave,
+  onOpen,
+  hidden = false,
+  overlay,
+  children,
+}: LibraryCardProps) => (
+  <article
+    ref={cardRef}
+    onMouseEnter={onEnter}
+    onMouseLeave={onLeave}
+    className={`group relative flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors duration-150 hover:border-foreground/25 ${
+      hidden ? 'hidden' : ''
+    }`}
+  >
+    {overlay}
+    <div className="flex items-baseline justify-between gap-4 px-5 pt-4">
+      <div className="flex items-baseline gap-3">
+        <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+          {index}
+        </span>
+        <h2 className="text-[15px] font-medium text-foreground">{title}</h2>
+      </div>
+      <span className="font-mono text-[11px] text-muted-foreground">
+        {meta}
+      </span>
+    </div>
+
+    <div className="library-visual flex h-[188px] items-center justify-center overflow-hidden px-5">
+      {children}
+    </div>
+
+    <div className="mt-auto flex items-end justify-between gap-4 border-t border-border px-5 py-4">
+      <p className="max-w-[42ch] text-[13px] leading-relaxed text-muted-foreground">
+        {description}
+      </p>
+      <ArrowUpRight
+        className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
+        strokeWidth={1.5}
+      />
+    </div>
+
+    <button
+      type="button"
+      onClick={onOpen}
+      className="absolute inset-0 rounded-xl"
+      aria-label={`Open ${title}`}
+    />
+  </article>
+);
+
 const Homepage = () => {
   const navigate = useNavigate();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -189,6 +266,12 @@ const Homepage = () => {
 
   const [graphNodes, setGraphNodes] = useState<HomepageGraphNode[]>([]);
   const [graphLinks, setGraphLinks] = useState<HomepageGraphLink[]>([]);
+  const [query, setQuery] = useState('');
+
+  const matches = (...terms: string[]) => {
+    const q = query.trim().toLowerCase();
+    return !q || terms.some((term) => term.toLowerCase().includes(q));
+  };
 
   useEffect(() => {
     const graph = buildRandomHomepageGraph();
@@ -225,7 +308,7 @@ const Homepage = () => {
     searchHoverTimelineRef.current = null;
 
     gsap.to(letters, {
-      backgroundColor: '#1d4ed8',
+      backgroundColor: 'var(--demo-default)',
       x: 0,
       scale: 1,
       duration: 0.2,
@@ -245,7 +328,7 @@ const Homepage = () => {
     searchHoverTimelineRef.current?.kill();
 
     gsap.set(letters, {
-      backgroundColor: '#1d4ed8',
+      backgroundColor: 'var(--demo-default)',
       x: 0,
       scale: 1,
       overwrite: 'auto',
@@ -255,7 +338,7 @@ const Homepage = () => {
 
     for (let index = startIndex; index <= stopIndex; index += 1) {
       tl.to(letters[index], {
-        backgroundColor: '#facc15',
+        backgroundColor: 'var(--demo-active)',
         x: 12,
         duration: 0.18,
         ease: 'power2.out',
@@ -275,7 +358,7 @@ const Homepage = () => {
     }
 
     tl.to(letters[stopIndex], {
-      backgroundColor: '#22c55e',
+      backgroundColor: 'var(--demo-found)',
       x: 0,
       scale: 1.08,
       duration: 0.24,
@@ -293,7 +376,7 @@ const Homepage = () => {
     sortHoverTimelineRef.current = null;
 
     gsap.to(bars, {
-      backgroundColor: '#1d4ed8',
+      backgroundColor: 'var(--demo-default)',
       duration: 0.2,
       overwrite: 'auto',
     });
@@ -330,14 +413,14 @@ const Homepage = () => {
     const secondSwapHeight = Math.min(250, Math.round(firstBase * 1.2));
 
     gsap.set(bars, {
-      backgroundColor: '#1d4ed8',
+      backgroundColor: 'var(--demo-default)',
       overwrite: 'auto',
     });
 
     const tl = gsap.timeline();
 
     tl.to([firstBar, secondBar], {
-      backgroundColor: '#facc15',
+      backgroundColor: 'var(--demo-active)',
       duration: 0.15,
       ease: 'power1.out',
     });
@@ -359,7 +442,7 @@ const Homepage = () => {
     );
 
     tl.to([firstBar, secondBar], {
-      backgroundColor: '#22c55e',
+      backgroundColor: 'var(--demo-found)',
       duration: 0.18,
       ease: 'power1.out',
     });
@@ -378,7 +461,7 @@ const Homepage = () => {
       y: 0,
       rotation: 0,
       scale: 1,
-      backgroundColor: '#1d4ed8',
+      backgroundColor: 'var(--demo-default)',
       duration: 0.2,
       ease: 'power1.out',
       overwrite: 'auto',
@@ -396,14 +479,14 @@ const Homepage = () => {
       y: 0,
       rotation: 0,
       scale: 1,
-      backgroundColor: '#1d4ed8',
+      backgroundColor: 'var(--demo-default)',
       overwrite: 'auto',
     });
 
     const tl = gsap.timeline();
 
     tl.to(topItem, {
-      backgroundColor: '#facc15',
+      backgroundColor: 'var(--demo-active)',
       y: -28,
       duration: 0.26,
       ease: 'power2.out',
@@ -418,7 +501,7 @@ const Homepage = () => {
     });
 
     tl.to(topItem, {
-      backgroundColor: '#22c55e',
+      backgroundColor: 'var(--demo-found)',
       duration: 0.16,
       ease: 'power1.out',
     });
@@ -439,7 +522,7 @@ const Homepage = () => {
       rotation: 0,
       scale: 1,
       opacity: 1,
-      backgroundColor: '#1d4ed8',
+      backgroundColor: 'var(--demo-default)',
       duration: 0.22,
       ease: 'power1.out',
       overwrite: 'auto',
@@ -462,7 +545,7 @@ const Homepage = () => {
       rotation: 0,
       scale: 1,
       opacity: 1,
-      backgroundColor: '#1d4ed8',
+      backgroundColor: 'var(--demo-default)',
       overwrite: 'auto',
     });
 
@@ -476,7 +559,7 @@ const Homepage = () => {
     const tl = gsap.timeline();
 
     tl.to(dequeueItem, {
-      backgroundColor: '#facc15',
+      backgroundColor: 'var(--demo-active)',
       duration: 0.14,
       ease: 'power1.out',
     });
@@ -533,7 +616,7 @@ const Homepage = () => {
     );
 
     tl.to(dequeueItem, {
-      backgroundColor: '#22c55e',
+      backgroundColor: 'var(--demo-found)',
       duration: 0.18,
       ease: 'power1.out',
     });
@@ -594,8 +677,8 @@ const Homepage = () => {
       const nodeSelector = `#${prefix}-node-${pathId}`;
 
       tl.to(nodeSelector, {
-        fill: '#facc15',
-        stroke: '#eab308',
+        fill: 'var(--demo-active)',
+        stroke: 'var(--demo-active)',
         strokeWidth: 3,
         duration: 0.22,
         ease: 'power2.out',
@@ -608,7 +691,7 @@ const Homepage = () => {
         tl.to(
           edgeSelector,
           {
-            stroke: '#facc15',
+            stroke: 'var(--demo-active)',
             strokeWidth: 3,
             duration: 0.22,
             ease: 'power2.out',
@@ -651,8 +734,8 @@ const Homepage = () => {
     const prevLastId = pathIds[pathIds.length - 2];
 
     tl.to(`#${prefix}-node-${lastId}`, {
-      fill: '#22c55e',
-      stroke: '#16a34a',
+      fill: 'var(--demo-found)',
+      stroke: 'var(--demo-found)',
       strokeWidth: 3,
       duration: 0.28,
       ease: 'power2.out',
@@ -662,7 +745,7 @@ const Homepage = () => {
       tl.to(
         `#${prefix}-link-${prevLastId}-${lastId}`,
         {
-          stroke: '#22c55e',
+          stroke: 'var(--demo-found)',
           strokeWidth: 3,
           duration: 0.28,
           ease: 'power2.out',
@@ -690,44 +773,10 @@ const Homepage = () => {
 
   const resetHeapHover = heapContextSafe(() => {
     resetHierarchyHover('heap', heapHoverTimelineRef);
-
-    gsap.to('.heap-letter', {
-      backgroundColor: 'var(--box-bg)',
-      scale: 1,
-      duration: 0.2,
-      overwrite: 'auto',
-    });
   });
 
   const playHeapHover = heapContextSafe(() => {
     playHierarchyHover('heap', HEAP_HOVER_PATH, heapHoverTimelineRef);
-
-    const letters = gsap.utils.toArray<HTMLElement>('.heap-letter');
-    if (!letters.length || !heapHoverTimelineRef.current) return;
-
-    const tl = heapHoverTimelineRef.current;
-
-    tl.to(
-      letters,
-      {
-        backgroundColor: '#facc15',
-        scale: 1.05,
-        duration: 0.18,
-        stagger: 0.06,
-        ease: 'power2.out',
-      },
-      0
-    );
-
-    tl.to(
-      letters,
-      {
-        backgroundColor: '#22c55e',
-        duration: 0.2,
-        ease: 'power1.out',
-      },
-      '>-0.1'
-    );
   });
 
   // GRAPH ANIMATIONS
@@ -773,8 +822,8 @@ const Homepage = () => {
     const pathNodes = GRAPH_HOVER_NODES;
 
     tl.to(`#graph-node-${pathNodes[0]}`, {
-      fill: '#facc15',
-      stroke: '#eab308',
+      fill: 'var(--demo-active)',
+      stroke: 'var(--demo-active)',
       strokeWidth: 3,
       duration: 0.22,
       ease: 'power2.out',
@@ -785,7 +834,7 @@ const Homepage = () => {
       const target = pathNodes[i + 1];
 
       tl.to(`#graph-edge-${source}-${target}`, {
-        stroke: '#facc15',
+        stroke: 'var(--demo-active)',
         strokeWidth: 4,
         duration: 0.28,
         ease: 'power2.out',
@@ -794,8 +843,8 @@ const Homepage = () => {
       tl.to(
         `#graph-node-${target}`,
         {
-          fill: '#facc15',
-          stroke: '#eab308',
+          fill: 'var(--demo-active)',
+          stroke: 'var(--demo-active)',
           strokeWidth: 3,
           duration: 0.22,
           ease: 'power2.out',
@@ -834,8 +883,8 @@ const Homepage = () => {
     const prevNode = pathNodes[pathNodes.length - 2];
 
     tl.to(`#graph-node-${lastNode}`, {
-      fill: '#22c55e',
-      stroke: '#16a34a',
+      fill: 'var(--demo-found)',
+      stroke: 'var(--demo-found)',
       strokeWidth: 3,
       duration: 0.28,
       ease: 'power2.out',
@@ -844,7 +893,7 @@ const Homepage = () => {
     tl.to(
       `#graph-edge-${prevNode}-${lastNode}`,
       {
-        stroke: '#22c55e',
+        stroke: 'var(--demo-found)',
         strokeWidth: 4,
         duration: 0.28,
         ease: 'power2.out',
@@ -885,7 +934,7 @@ const Homepage = () => {
     linkedListHoverTimelineRef.current = null;
 
     gsap.to(nodes, {
-      backgroundColor: '#1d4ed8',
+      backgroundColor: 'var(--demo-default)',
       scale: 1,
       duration: 0.18,
       overwrite: 'auto',
@@ -917,7 +966,7 @@ const Homepage = () => {
     const startPos = getLinkedPointerPosition(nodes[0], container);
 
     gsap.set(nodes, {
-      backgroundColor: '#1d4ed8',
+      backgroundColor: 'var(--demo-default)',
       scale: 1,
       overwrite: 'auto',
     });
@@ -944,7 +993,7 @@ const Homepage = () => {
       tl.to(
         nodes[index],
         {
-          backgroundColor: '#facc15',
+          backgroundColor: 'var(--demo-active)',
           duration: 0.12,
           ease: 'power1.out',
         },
@@ -955,7 +1004,7 @@ const Homepage = () => {
         tl.to(
           nodes[index - 1],
           {
-            backgroundColor: '#1d4ed8',
+            backgroundColor: 'var(--demo-default)',
             duration: 0.1,
             ease: 'power1.out',
           },
@@ -965,7 +1014,7 @@ const Homepage = () => {
     }
 
     tl.to(nodes[stopIndex], {
-      backgroundColor: '#22c55e',
+      backgroundColor: 'var(--demo-found)',
       scale: 1.06,
       duration: 0.24,
       ease: 'power2.out',
@@ -1087,313 +1136,344 @@ const Homepage = () => {
       .attr('font-weight', 'bold');
   };
 
+  const visibleCount = [
+    matches('searching', 'linear', 'binary'),
+    matches('sorting', 'bubble', 'selection', 'insertion', 'merge', 'quick'),
+    matches('stack', 'lifo', 'push', 'pop'),
+    matches('queue', 'fifo', 'enqueue', 'dequeue'),
+    matches('tree', 'traversal', 'inorder', 'preorder', 'postorder'),
+    matches('heap', 'insert', 'pop'),
+    matches('graph', 'bfs', 'dfs', 'dijkstra', 'prim', 'kruskal'),
+    matches('linked list', 'nodes', 'pointers', 'reverse'),
+  ].filter(Boolean).length;
+
   return (
-    <div className="algo-shell page-enter ">
-      {/* Navbar */}
-      <div className="page-nav fixed top-0 w-full h-16 flex justify-between items-center px-6 py-2 z-50">
-        <div className="flex items-center gap-6">
-          <img
-            src={logo}
-            onClick={() => navigate('/landing')}
-            className="h-25 w-25 mt-5 cursor-pointer transition-transform duration-300 hover:scale-105"
-            alt="logo"
-          />
-          <Input
-            name="search"
-            className="app-input h-10 w-[min(60vw,900px)] lg:w-[400px] hidden lg:block"
-          />
-        </div>
-        <div className="flex items-center gap-6 font-[audiowide] text-lg">
-          <p
-            className="nav-link cursor-pointer hidden lg:block"
-            onClick={() => navigate(ROUTES.home)}
-          >
-            Home
-          </p>
-          <p
-            className="nav-link cursor-pointer hidden lg:block"
-            onClick={() => navigate(ROUTES.algorithms)}
-          >
-            Algorithms
-          </p>
-          <p
-            className="nav-link cursor-pointer hidden lg:block"
-            onClick={() => navigate(ROUTES.about)}
-          >
-            About
-          </p>
-          <div className="green-icon-btn">
-            <ModeToggle />
-          </div>
-        </div>
-      </div>
+    <div className="algo-shell page-enter">
+      <SiteNav current="library" showLibraryCta={false} />
 
-      {/* Hero Section */}
-      <section id="hero" className="section-fade pt-32 pb-16 px-8 md:px-12">
-        {/* <img src="../../public/Ameba.png" width={10} height={10} className="z-100" /> */}
-        <div className="flex flex-col md:flex-row items-center md:items-start justify-center md:justify-start font-[audiowide] text-accent-foreground gap-2 md:gap-12">
-          <div className="flex flex-col items-center md:items-start">
-            <h1 className="text-6xl md:text-8xl font-bold font-[audiowide]">
-              Algo
+      <main className="mx-auto w-full max-w-[1200px] px-6 pb-24 pt-14">
+        <header className="flex flex-col gap-8 border-b border-border pb-8 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-[560px]">
+            <p className="font-mono text-xs text-muted-foreground">
+              The library
+            </p>
+            <h1 className="mt-3 text-[2.5rem] leading-[1.08] text-foreground md:text-[3rem]">
+              Every structure, spelled out
             </h1>
-            <h1 className="text-6xl md:text-8xl font-bold font-plex drop-shadow-md">
-              Ameba
-            </h1>
+            <p className="mt-4 max-w-[54ch] text-[15px] leading-relaxed text-muted-foreground">
+              Eight visualizers for sorting, searching and the structures
+              underneath. Each one plays frame by frame, so you can stop where
+              the algorithm makes its decision.
+            </p>
           </div>
-          <p className="text-xl md:text-2xl text-accent-foreground font-plex max-w-xl mt-2 md:mt-20 text-center md:text-left italic opacity-90">
-            Vizualize Any Algorithm with{' '}
-            <span className="font-semibold text-primary">Fluid Animations</span>
-          </p>
-        </div>
-      </section>
 
-      {/* Custom Visuals Section */}
-      <section className="section-fade py-16 flex flex-col items-center gap-3 md:gap-6 mx-10 ">
-        {/* Search Container */}
-        <div
-          ref={searchCardRef}
-          onMouseEnter={playSearchHover}
-          onMouseLeave={resetSearchLetters}
-          onClick={() => navigate('/search')}
-          className="flex flex-col w-full justify-center items-center p-3 md:p-5 card rounded-lg cursor-pointer"
-        >
-          <div className="flex p-1 m-2 flex-row align-center content-center justify-center gap-2 items-stretch border-2 rounded-sm border-wh w-full min-h-[90px]">
-            {['S', 'E', 'A', 'R', 'C', 'H'].map((char) => (
-              <div
-                key={char}
-                data-char={char}
-                className="search-letter search-node"
-              >
-                {char}
-              </div>
-            ))}
+          <div className="w-full max-w-[320px]">
+            <label
+              htmlFor="library-filter"
+              className="font-mono text-[11px] text-muted-foreground"
+            >
+              Filter
+            </label>
+            <div className="relative mt-2">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                strokeWidth={1.5}
+              />
+              <input
+                id="library-filter"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search visualizers"
+                className="input h-10 w-full pl-9 font-sans text-sm"
+              />
+            </div>
+            <p className="mt-2 font-mono text-[11px] tabular-nums text-muted-foreground">
+              {visibleCount} of 8 shown
+            </p>
           </div>
-          <div className="card-name">
-            <h1 className="card-text">Search</h1>
-          </div>
-        </div>
+        </header>
 
-        {/* Stack & Sorting Container */}
-        <div className="flex flex-col md:flex-row w-full gap-3 md:gap-6 items-stretch">
-          <div
-            ref={stackCardRef}
-            onMouseEnter={playStackHover}
-            onMouseLeave={resetStackHover}
-            onClick={() => navigate('/stack')}
-            className="flex-1 flex flex-col justify-between items-center p-3 md:p-5 card rounded-lg min-h-[250px] md:min-h-[340px] cursor-pointer"
+        <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
+          <LibraryCard
+            index="01"
+            title="Searching"
+            meta="2 algorithms"
+            description="Linear and binary search, with the current range and every probe marked."
+            cardRef={searchCardRef}
+            onEnter={playSearchHover}
+            onLeave={resetSearchLetters}
+            onOpen={() => navigate(ROUTES.search)}
+            hidden={!matches('searching', 'linear', 'binary')}
           >
-            {/* Stack items: fixed width + explicit height so they never squash */}
-            <div className="flex flex-col gap-2 justify-center items-center w-full flex-1 py-2">
+            <div className="flex w-full items-stretch justify-center gap-1.5">
+              {['S', 'E', 'A', 'R', 'C', 'H'].map((char) => (
+                <div key={char} className="search-letter search-node">
+                  {char}
+                </div>
+              ))}
+            </div>
+          </LibraryCard>
+
+          <LibraryCard
+            index="02"
+            title="Sorting"
+            meta="5 algorithms"
+            description="Bubble, selection, insertion, merge and quick sort, with the compared bars lit at each step."
+            cardRef={sortCardRef}
+            onEnter={playSortingHover}
+            onLeave={resetSortingBars}
+            onOpen={() => navigate(ROUTES.sort)}
+            hidden={!matches(
+              'sorting',
+              'bubble',
+              'selection',
+              'insertion',
+              'merge',
+              'quick'
+            )}
+          >
+            <div className="flex w-full items-end justify-center gap-1.5">
+              {sortingBars.map((bar) => {
+                const height = Math.round(bar.height * 0.58);
+                return (
+                  <div
+                    key={bar.char}
+                    data-base-height={height}
+                    className="sorting-bar sort-node"
+                    style={{ height: `${height}px` }}
+                  >
+                    {bar.char}
+                  </div>
+                );
+              })}
+            </div>
+          </LibraryCard>
+
+          <LibraryCard
+            index="03"
+            title="Stack"
+            meta="push · pop · peek"
+            description="A LIFO column you can grow and shrink, with the top item called out before it leaves."
+            cardRef={stackCardRef}
+            onEnter={playStackHover}
+            onLeave={resetStackHover}
+            onOpen={() => navigate(ROUTES.stack)}
+            hidden={!matches('stack', 'lifo', 'push', 'pop')}
+          >
+            <div className="flex flex-col items-center gap-1">
               {['S', 'T', 'A', 'C', 'K'].map((char) => (
                 <div key={char} className="stack-item stack-node">
                   {char}
                 </div>
               ))}
             </div>
-            <div className="self-start w-full p-2">
-              <h1 className="card-text">Stack</h1>
-            </div>
-          </div>
+          </LibraryCard>
 
-          <div
-            ref={sortCardRef}
-            onMouseEnter={playSortingHover}
-            onMouseLeave={resetSortingBars}
-            onClick={() => navigate('/sort')}
-            className="flex-1 flex flex-col justify-between items-center p-3 md:p-5 card rounded-lg min-h-[250px] md:min-h-[340px] cursor-pointer"
+          <LibraryCard
+            index="04"
+            title="Queue"
+            meta="enqueue · dequeue"
+            description="A FIFO line with the front and rear labelled, so the order of arrival stays visible."
+            cardRef={queueCardRef}
+            onEnter={playQueueHover}
+            onLeave={resetQueueHover}
+            onOpen={() => navigate(ROUTES.queue)}
+            hidden={!matches('queue', 'fifo', 'enqueue', 'dequeue')}
           >
-            <div className="flex flex-row rounded-lg items-end justify-center gap-2 w-full flex-1 py-2">
-              {sortingBars.map((bar) => (
-                <div
-                  key={bar.char}
-                  data-base-height={bar.height}
-                  className="sorting-bar sort-node"
-                  style={{ height: `${bar.height}px` }}
-                >
-                  {bar.char}
+            <div className="flex w-full items-center justify-center gap-1.5">
+              {'QUEUE'.split('').map((char, index) => (
+                <div key={`${char}-${index}`} className="queue-item queue-node">
+                  {char}
                 </div>
               ))}
             </div>
-            <div className="self-start w-full p-2">
-              <h1 className="card-text">Sorting</h1>
-            </div>
-          </div>
-        </div>
+          </LibraryCard>
 
-        {/* Queue Container */}
-        <div
-          ref={queueCardRef}
-          onMouseEnter={playQueueHover}
-          onMouseLeave={resetQueueHover}
-          onClick={() => navigate('/queue')}
-          className="flex flex-col w-full justify-center items-center p-3 md:p-5 card rounded-lg overflow-hidden cursor-pointer"
-        >
-          <div className="flex p-1 my-2 mx-0 md:m-2 flex-row align-center content-center justify-center gap-1 md:gap-2 items-center  w-full h-[75px] rounded-sm overflow-x-auto overflow-y-hidden">
-            {'QUEUE'.split('').map((ch) => (
-              <div data-char={ch} className="queue-item queue-node">
-                {ch}
-              </div>
-            ))}
-          </div>
-          <div className="card-name">
-            <h1 className="card-text">Queue</h1>
-          </div>
-        </div>
-
-        {/* Tree & Heap Container */}
-        <div className="flex flex-col md:flex-row w-full gap-3 md:gap-6 items-stretch">
-          <div
-            ref={treeCardRef}
-            onMouseEnter={playTreeHover}
-            onMouseLeave={resetTreeHover}
-            onClick={() => navigate('/tree')}
-            className="flex-1 flex flex-col w-full justify-between items-center p-3 md:p-5 card rounded-lg min-h-[300px] md:min-h-[400px] cursor-pointer"
+          <LibraryCard
+            index="05"
+            title="Tree"
+            meta="4 traversals"
+            description="Preorder, inorder, postorder and level order across five tree types, one visit at a time."
+            cardRef={treeCardRef}
+            onEnter={playTreeHover}
+            onLeave={resetTreeHover}
+            onOpen={() => navigate(ROUTES.tree)}
+            hidden={!matches(
+              'tree',
+              'traversal',
+              'inorder',
+              'preorder',
+              'postorder'
+            )}
           >
             <div
               ref={containerRef}
-              className="h-full w-full flex justify-center items-center overflow-hidden"
+              className="h-[180px] w-full overflow-hidden"
             >
               <svg
                 ref={svgRef}
                 viewBox="0 0 600 350"
                 preserveAspectRatio="xMidYMid meet"
-                className="w-full h-full max-w-[600px] max-h-[350px]"
-              ></svg>
+                className="h-full w-full"
+              />
             </div>
-            <div className="card-name">
-              <h1 className="card-text">Tree</h1>
-            </div>
-          </div>
+          </LibraryCard>
 
-          <div
-            ref={heapCardRef}
-            onMouseEnter={playHeapHover}
-            onMouseLeave={resetHeapHover}
-            onClick={() => navigate('/heap')}
-            className="flex-1 flex flex-col w-full justify-between items-center p-3 md:p-5 card rounded-lg min-h-[300px] md:min-h-[400px] cursor-pointer"
+          <LibraryCard
+            index="06"
+            title="Heap"
+            meta="insert · pop"
+            description="Insert and pop while the heap repairs its order, with every parent and child swap shown."
+            cardRef={heapCardRef}
+            onEnter={playHeapHover}
+            onLeave={resetHeapHover}
+            onOpen={() => navigate(ROUTES.heap)}
+            hidden={!matches('heap', 'insert', 'pop')}
           >
-            <div className="h-full w-full flex flex-col justify-center items-center overflow-hidden">
+            <div className="h-[180px] w-full overflow-hidden">
               <svg
                 ref={svgHeapRef}
                 viewBox="0 0 600 350"
                 preserveAspectRatio="xMidYMid meet"
-                className="w-full h-full max-w-[600px] max-h-[350px]"
-              ></svg>
-              <div className="flex p-1 m-2 flex-row align-center content-center justify-center gap-2 items-center  w-fit h-[60px] rounded-sm">
-                {'HEAP'.split('').map((ch) => (
-                  <div
-                    key={ch}
-                    data-char={ch}
-                    className="heap-letter heap-node"
+                className="h-full w-full"
+              />
+            </div>
+          </LibraryCard>
+
+          <LibraryCard
+            index="07"
+            title="Graph"
+            meta="5 algorithms"
+            description="BFS, DFS, Dijkstra, Prim and Kruskal on a graph you can redraw, with visited edges kept in view."
+            cardRef={graphCardRef}
+            onEnter={playGraphHover}
+            onLeave={resetGraphHover}
+            onOpen={() => navigate(ROUTES.graph)}
+            hidden={!matches(
+              'graph',
+              'bfs',
+              'dfs',
+              'dijkstra',
+              'prim',
+              'kruskal'
+            )}
+          >
+            <svg
+              viewBox="0 0 1000 400"
+              preserveAspectRatio="xMidYMid meet"
+              className="h-[180px] w-full"
+            >
+              {graphLinks.map((link) => {
+                const sourceNode = graphNodes[link.source];
+                const targetNode = graphNodes[link.target];
+                if (!sourceNode || !targetNode) return null;
+
+                return (
+                  <line
+                    key={`link-${link.source}-${link.target}`}
+                    id={`graph-edge-${link.source}-${link.target}`}
+                    className="graph-edge"
+                    x1={sourceNode.x}
+                    y1={sourceNode.y}
+                    x2={targetNode.x}
+                    y2={targetNode.y}
+                    stroke="var(--edge)"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                  />
+                );
+              })}
+
+              {graphNodes.map((node) => (
+                <g key={node.id}>
+                  <circle
+                    id={`graph-node-${node.id}`}
+                    cx={node.x}
+                    cy={node.y}
+                    r="25"
+                    className="graph-node"
+                    fill="var(--viz-item-bg)"
+                    stroke="var(--viz-item-border)"
+                    strokeWidth="2"
+                  />
+                  <text
+                    x={node.x}
+                    y={node.y}
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                    fill="var(--viz-item-text)"
+                    fontSize="17"
+                    fontWeight="600"
                   >
-                    {ch}
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="card-name">
-              <h1 className="card-text">Heap</h1>
-            </div>
-          </div>
-        </div>
+                    {node.label}
+                  </text>
+                </g>
+              ))}
+            </svg>
+          </LibraryCard>
 
-        {/* Graph Container */}
-        <div
-          ref={graphCardRef}
-          onMouseEnter={playGraphHover}
-          onMouseLeave={resetGraphHover}
-          onClick={() => navigate('/graph')}
-          className="flex flex-col justify-center items-center w-full min-h-[350px] md:h-[500px] rounded-sm card relative overflow-hidden cursor-pointer"
-        >
-          <svg
-            viewBox="0 0 1000 400"
-            preserveAspectRatio="xMidYMid meet"
-            style={{ display: 'block', width: '100%', height: '100%' }}
-          >
-            {graphLinks.map((link) => {
-              const sourceNode = graphNodes[link.source];
-              const targetNode = graphNodes[link.target];
-              if (!sourceNode || !targetNode) return null;
-
-              return (
-                <line
-                  key={`link-${link.source}-${link.target}`}
-                  id={`graph-edge-${link.source}-${link.target}`}
-                  className="graph-edge"
-                  x1={sourceNode.x}
-                  y1={sourceNode.y}
-                  x2={targetNode.x}
-                  y2={targetNode.y}
-                  stroke="var(--edge)"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                />
-              );
-            })}
-
-            {graphNodes.map((node) => (
-              <g key={node.id}>
-                <circle
-                  id={`graph-node-${node.id}`}
-                  cx={node.x}
-                  cy={node.y}
-                  r="25"
-                  className="graph-node"
-                  fill="var(--viz-item-bg)"
-                  stroke="var(--viz-item-border)"
-                  strokeWidth="2"
-                />
-                <text
-                  x={node.x}
-                  y={node.y}
-                  textAnchor="middle"
-                  dominantBaseline="middle"
-                  fill="var(--viz-item-text)"
-                  fontSize="16"
-                  fontWeight="700"
-                >
-                  {node.label}
-                </text>
-              </g>
-            ))}
-          </svg>
-
-          <div className="card-name absolute bottom-2 left-2">
-            <h1 className="card-text w-fit">Graph</h1>
-          </div>
-        </div>
-
-        {/* Linked List Container */}
-        <div
-          ref={linkedListCardRef}
-          onMouseEnter={playLinkedListHover}
-          onMouseLeave={resetLinkedListHover}
-          onClick={() => navigate('/linkedlist')}
-          className="relative flex flex-col justify-between items-center h-[250px] w-full card rounded-lg p-3 md:p-5 overflow-hidden cursor-pointer"
-        >
-          <div
-            ref={linkedListPointerRef}
-            className="pointer-events-none absolute left-0 top-0 rounded-md bg-blue-200 px-4 py-2 text-sm font-bold uppercase tracking-wide text-slate-900 border border-blue-300 shadow-sm"
-          >
-            Head
-          </div>
-          <div className="h-full w-full flex justify-center items-center gap-1 py-4">
-            {['L', 'I', 'N', 'K', 'E', 'D'].map((char, index) => (
+          <LibraryCard
+            index="08"
+            title="Linked list"
+            meta="insert · delete · reverse"
+            description="Insert, delete, reverse and traverse nodes while the head pointer follows along."
+            cardRef={linkedListCardRef}
+            onEnter={playLinkedListHover}
+            onLeave={resetLinkedListHover}
+            onOpen={() => navigate(ROUTES.linkedlist)}
+            hidden={!matches(
+              'linked list',
+              'nodes',
+              'pointers',
+              'reverse'
+            )}
+            overlay={
               <div
-                key={index}
-                className="flex flex-row items-center justify-center gap-2"
+                ref={linkedListPointerRef}
+                className="viz-ptr pointer-events-none absolute left-0 top-0 z-10 rounded-md px-3 py-1 font-mono text-[11px]"
               >
-                <div className="linked-node ll-node">{char}</div>
-                {index !== 5 && <RightArrow className="w-4 h-4 ll-arrow" />}
+                Head
               </div>
-            ))}
-          </div>
-
-          <div className="card-name">
-            <h1 className="card-text">Linked List</h1>
-          </div>
+            }
+          >
+            <div className="flex w-full flex-wrap items-center justify-center gap-1.5 pt-8">
+              {['L', 'I', 'N', 'K', 'E', 'D'].map((char, index) => (
+                <div key={`${char}-${index}`} className="flex items-center gap-1.5">
+                  <div className="linked-node ll-node">{char}</div>
+                  {index !== 5 && <RightArrow className="ll-arrow h-3 w-3" />}
+                </div>
+              ))}
+            </div>
+          </LibraryCard>
         </div>
-      </section>
+
+        {visibleCount === 0 && (
+          <p className="mt-10 border-t border-border pt-6 text-sm text-muted-foreground">
+            Nothing matches “{query}”. Try sort, tree, graph or list.
+          </p>
+        )}
+
+        <footer className="mt-16 flex flex-col gap-3 border-t border-border pt-6 text-[13px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+          <p>Built with React, TypeScript and GSAP. Open source.</p>
+          <div className="flex items-center gap-5">
+            <button
+              type="button"
+              onClick={() => navigate(ROUTES.about)}
+              className="transition-colors hover:text-foreground"
+            >
+              About
+            </button>
+            <a
+              href="https://github.com/sai-amroji/algo-ameba"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition-colors hover:text-foreground"
+            >
+              GitHub
+            </a>
+          </div>
+        </footer>
+      </main>
     </div>
   );
 };

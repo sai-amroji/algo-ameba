@@ -17,6 +17,7 @@ import AlgoBookShell from '@/components/AlgoBookShell';
 import { TREE_ALGO_INFO } from '@/constants/algoInfo';
 import ColorLegend, { TREE_GRAPH_LEGEND } from '../ColorLegend';
 import ControllerFooter from '@/components/ControllerFooter';
+import LibraryBackButton from '@/components/LibraryBackButton';
 
 interface TreeNode {
   id: string;
@@ -573,24 +574,25 @@ const TreePage = () => {
       algoInfo={TREE_ALGO_INFO[traversal.toLowerCase()] ?? null}
       helper={{ text: phaseLabel || ' ', defaultVisible: true }}
     >
-      <div className="flex flex-col h-screen bg-background font-audiowide shell">
+      <div className="flex flex-col h-screen bg-background shell">
         {/* ── Toolbar ──────────────────────────────────────────────────────── */}
         <div className="algo-toolbar">
           <div className="flex flex-wrap justify-between items-center gap-2 w-full">
             <div className="flex flex-wrap justify-start items-center gap-2 px-3 py-1 mx-2">
+              <LibraryBackButton />
               <Input
                 className="input w-fit px-2 max-w-[140px] py-1"
-                placeholder="Enter Number"
+                placeholder="Value"
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && onInsert(inputValue)}
               />
-              <div className="flex flex-wrap justify-center items-center gap-2 text-white">
+              <div className="flex flex-wrap justify-center items-center gap-2">
                 <button
                   className="btn-primary"
                   onClick={() => onInsert(inputValue)}
                 >
-                  Enter
+                  Insert
                 </button>
                 <button
                   className="btn-danger"
@@ -605,7 +607,7 @@ const TreePage = () => {
                   Search
                 </button>
                 <button className="btn-neutral bg-purple" onClick={onRandom}>
-                  Generate Random
+                  Generate random
                 </button>
                 <button
                   className="btn-danger"

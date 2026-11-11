@@ -20,19 +20,18 @@ const AlgoBookShell = ({ children, algoInfo, helper }: AlgoBookShellProps) => {
   const vizRef = useRef<HTMLDivElement>(null);
   const bookBtnRef = useRef<HTMLButtonElement>(null);
 
-  // Bounce-in the book button when algoInfo becomes available
+  // Fade the reference button in once algoInfo is available
   useGSAP(
     () => {
       if (!bookBtnRef.current || !algoInfo || sidebarOpen) return;
       gsap.fromTo(
         bookBtnRef.current,
-        { scale: 0, rotation: -25, autoAlpha: 0 },
+        { y: 6, autoAlpha: 0 },
         {
-          scale: 1,
-          rotation: 0,
+          y: 0,
           autoAlpha: 1,
-          duration: 0.55,
-          ease: 'back.out(2)',
+          duration: 0.24,
+          ease: 'power2.out',
         }
       );
     },
@@ -58,7 +57,7 @@ const AlgoBookShell = ({ children, algoInfo, helper }: AlgoBookShellProps) => {
             title="Algorithm reference"
             aria-label="Open algorithm reference"
           >
-            <BookOpenIcon className="h-4 w-4" />
+            <BookOpenIcon className="h-4 w-4" strokeWidth={1.5} />
           </button>
         )}
 
