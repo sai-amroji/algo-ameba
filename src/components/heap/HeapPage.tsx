@@ -165,7 +165,9 @@ const HeapPage = () => {
       }
       setIsPlaying(false);
       setPhaseLabel(
-        pending.type === 'push' ? 'Push complete.' : 'Pop complete.'
+        pending.type === 'push'
+          ? 'Push complete: New element settled; heap property satisfied for all nodes.'
+          : 'Pop complete: Extreme element removed; heap property fully restored.'
       );
       onComplete?.();
     });
@@ -175,7 +177,9 @@ const HeapPage = () => {
     tl.call(
       () =>
         setPhaseLabel(
-          pending.type === 'push' ? 'Inserting into heap…' : 'Popping root…'
+          pending.type === 'push'
+            ? 'Inserted element at next available leaf. Checking parent to sift up…'
+            : 'Extracted root. Replaced with last leaf; checking children to sift down…'
         ),
       undefined,
       'reset'
@@ -206,7 +210,7 @@ const HeapPage = () => {
       // No swaps needed — just pulse the inserted node
       addLabel('inserted');
       tl.call(
-        () => setPhaseLabel('Inserted at correct position (no swaps needed).'),
+        () => setPhaseLabel('Element placed directly in position: Parent already satisfies heap order (no swaps needed).'),
         undefined,
         'inserted'
       );
@@ -236,11 +240,13 @@ const HeapPage = () => {
               `text-node-${childIdx}`
             )?.textContent;
             if (pVal && cVal) {
+              const condition =
+                algo === 'Max-Heap' ? 'greater than' : 'smaller than';
               setPhaseLabel(
-                `Node ${cVal} is ${algo === 'Max-Heap' ? 'Greater' : 'Smaller'} than Node ${pVal} → Swap`
+                `Sift step ${i + 1}: Child (${cVal}) is ${condition} parent (${pVal}). Swapping to restore ${algo}.`
               );
             } else {
-              setPhaseLabel('Swapping nodes…');
+              setPhaseLabel(`Swapping child and parent to restore ${algo} property…`);
             }
           },
           undefined,
@@ -531,10 +537,10 @@ const HeapPage = () => {
               className="btn-primary"
               onClick={() => onInsert(inputValue)}
             >
-              Heappush
+              Heap Push
             </button>
             <button className="btn-danger" onClick={onDelete}>
-              Heappop
+              Heap Pop
             </button>
             <button
               className="btn-danger"
@@ -548,7 +554,7 @@ const HeapPage = () => {
               Clear
             </button>
             <button className="btn-neutral" onClick={onRandom}>
-              Random
+              Generate random
             </button>
 
             {/* Right: Algo select */}

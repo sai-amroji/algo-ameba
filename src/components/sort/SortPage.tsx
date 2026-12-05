@@ -70,11 +70,16 @@ const SortPage = () => {
   const [speed, setSpeed] = useState(0.75);
   const [inputValue, setInputValue] = useState('');
   const [phaseLabel, setPhaseLabel] = useState(' ');
+  const [currentStep, setCurrentStep] = useState<string | null>(null);
 
   const barsContainerRef = useRef<HTMLDivElement>(null);
   const isClearedRef = useRef(false); // true when user explicitly cleared — skip auto-regen
   const barRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
+  // Invalidates animation callbacks scheduled by a previous run so a frame
+  // queued in a rAF can never move bars after the algorithm was switched.
+  const animationTokenRef = useRef(0);
+  const pendingFrameRef = useRef<number | null>(null);
   const [labels, setLabels] = useState<string[]>([]);
 
   const getExistingBarElements = (ids: string[]) =>
@@ -188,15 +193,25 @@ const SortPage = () => {
 
   const resetTimeline = () => {
     timelineRef.current?.clear().pause(0);
+    animationTokenRef.current += 1;
+    if (pendingFrameRef.current !== null) {
+      cancelAnimationFrame(pendingFrameRef.current);
+      pendingFrameRef.current = null;
+    }
     const all = getAllBarElements();
     if (all.length > 0) {
+      // Kill both GSAP tweens and any in-flight Flip tween, then remove the
+      // inline transform entirely. Leaving a stale translate is what made
+      // bars hang in mid-air when the algorithm was switched mid-run.
+      Flip.killFlipsOf(all);
       gsap.killTweensOf(all);
-      gsap.set(all, { x: 0, y: 0 });
+      gsap.set(all, { clearProps: 'transform' });
     }
     setLabels([]);
     setIsPlaying(false);
     setBarStates({});
     setPhaseLabel('');
+    setCurrentStep(null);
   };
 
   const handleInsert = () => {
@@ -264,14 +279,30 @@ const SortPage = () => {
     const frames = sortAlgorithmBuilders[mode](bars);
     if (frames.length === 0) return;
 
+    const animationToken = ++animationTokenRef.current;
+    if (pendingFrameRef.current !== null) {
+      cancelAnimationFrame(pendingFrameRef.current);
+      pendingFrameRef.current = null;
+    }
+    // Starting a fresh run must not inherit half-finished Floating / Flip
+    // transforms from the previous run.
+    const allBars = getAllBarElements();
+    if (allBars.length > 0) {
+      Flip.killFlipsOf(allBars);
+      gsap.killTweensOf(allBars);
+      gsap.set(allBars, { clearProps: 'transform' });
+    }
+
     timeline.clear().pause(0);
     timeline.eventCallback('onComplete', () => {
       setIsPlaying(false);
       setPhaseLabel('');
+      setCurrentStep(null);
     });
     timeline.eventCallback('onInterrupt', () => {
       setIsPlaying(false);
       setPhaseLabel('');
+      setCurrentStep(null);
     });
 
     const nextLabels: string[] = [];
@@ -286,8 +317,12 @@ const SortPage = () => {
           setBars(frame.bars);
           setBarStates(frame.states);
           if (frame.phaseLabel !== undefined) setPhaseLabel(frame.phaseLabel);
+          if (frame.stepKey !== undefined) setCurrentStep(frame.stepKey);
 
-          requestAnimationFrame(() => {
+          pendingFrameRef.current = requestAnimationFrame(() => {
+            pendingFrameRef.current = null;
+            if (animationTokenRef.current !== animationToken) return;
+
             if (mode === 'merge') {
               animateMergeFrame(frame);
               return;
@@ -350,6 +385,7 @@ const SortPage = () => {
     <AlgoBookShell
       algoInfo={SORT_ALGO_INFO[mode] ?? null}
       helper={{ text: phaseLabel, defaultVisible: true }}
+      currentStep={currentStep}
     >
       <SharedLayout
         inputValue={inputValue}

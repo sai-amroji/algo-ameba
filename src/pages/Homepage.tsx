@@ -220,6 +220,11 @@ const Homepage = () => {
   const treeHoverTimelineRef = useRef<gsap.core.Timeline | null>(null);
   const graphCardRef = useRef<HTMLDivElement>(null);
   const graphHoverTimelineRef = useRef<gsap.core.Timeline | null>(null);
+  const greedyCardRef = useRef<HTMLDivElement>(null);
+  const dpCardRef = useRef<HTMLDivElement>(null);
+  const slidingWindowCardRef = useRef<HTMLDivElement>(null);
+  const segmentTreeCardRef = useRef<HTMLDivElement>(null);
+  const trieCardRef = useRef<HTMLDivElement>(null);
   const heapCardRef = useRef<HTMLDivElement>(null);
   const heapHoverTimelineRef = useRef<gsap.core.Timeline | null>(null);
 
@@ -1145,6 +1150,11 @@ const Homepage = () => {
     matches('heap', 'insert', 'pop'),
     matches('graph', 'bfs', 'dfs', 'dijkstra', 'prim', 'kruskal'),
     matches('linked list', 'nodes', 'pointers', 'reverse'),
+    matches('greedy', 'activity', 'knapsack', 'jump'),
+    matches('dynamic programming', 'dp', 'knapsack', 'lcs'),
+    matches('sliding window', 'window', 'substring'),
+    matches('segment tree', 'range query', 'tree'),
+    matches('trie', 'prefix', 'tree'),
   ].filter(Boolean).length;
 
   return (
@@ -1188,7 +1198,7 @@ const Homepage = () => {
               />
             </div>
             <p className="mt-2 font-mono text-[11px] tabular-nums text-muted-foreground">
-              {visibleCount} of 8 shown
+              {visibleCount} of 13 shown
             </p>
           </div>
         </header>
@@ -1441,6 +1451,107 @@ const Homepage = () => {
                 <div key={`${char}-${index}`} className="flex items-center gap-1.5">
                   <div className="linked-node ll-node">{char}</div>
                   {index !== 5 && <RightArrow className="ll-arrow h-3 w-3" />}
+                </div>
+              ))}
+            </div>
+          </LibraryCard>
+
+          <LibraryCard
+            index="09"
+            title="Greedy"
+            meta="Activity · Knapsack · Jumps"
+            description="Locally optimal choices made at each stage, highlighting the greedy selection step by step."
+            cardRef={greedyCardRef}
+            onEnter={() => {}}
+            onLeave={() => {}}
+            onOpen={() => navigate(ROUTES.greedy)}
+            hidden={!matches('greedy', 'activity', 'knapsack', 'jump')}
+          >
+            <div className="flex w-full flex-wrap items-center justify-center gap-1.5 pt-8">
+              {['G', 'R', 'E', 'E', 'D', 'Y'].map((char, index) => (
+                <div key={`${char}-${index}`} className="flex items-center gap-1.5">
+                  <div className="linked-node ll-node">{char}</div>
+                  {index !== 5 && <RightArrow className="ll-arrow h-3 w-3" />}
+                </div>
+              ))}
+            </div>
+          </LibraryCard>
+
+          <LibraryCard
+            index="10"
+            title="Dynamic Programming"
+            meta="0/1 Knapsack · LCS · Edit Distance"
+            description="Animated 2D state tables filling row by row with recurrence dependencies."
+            cardRef={dpCardRef}
+            onEnter={() => {}}
+            onLeave={() => {}}
+            onOpen={() => navigate(ROUTES.dp)}
+            hidden={!matches('dynamic programming', 'dp', 'knapsack', 'lcs')}
+          >
+            <div className="flex w-full flex-wrap items-center justify-center gap-1.5 pt-8">
+              {['D', 'P', ' ', 'T', 'A', 'B', 'L', 'E'].map((char, index) => (
+                <div key={`${char}-${index}`} className="linked-node ll-node">
+                  {char}
+                </div>
+              ))}
+            </div>
+          </LibraryCard>
+
+          <LibraryCard
+            index="11"
+            title="Sliding Window"
+            meta="Fixed · Variable · Max Deque"
+            description="Two-pointer window expansion and contraction with dynamic internal frequency tracking."
+            cardRef={slidingWindowCardRef}
+            onEnter={() => {}}
+            onLeave={() => {}}
+            onOpen={() => navigate(ROUTES.slidingWindow)}
+            hidden={!matches('sliding window', 'window', 'substring')}
+          >
+            <div className="flex w-full flex-wrap items-center justify-center gap-1.5 pt-8">
+              {['W', 'I', 'N', 'D', 'O', 'W'].map((char, index) => (
+                <div key={`${char}-${index}`} className="linked-node ll-node">
+                  {char}
+                </div>
+              ))}
+            </div>
+          </LibraryCard>
+
+          <LibraryCard
+            index="12"
+            title="Segment Tree"
+            meta="Point Update · Range Query"
+            description="Binary tree structure over intervals supporting fast logarithmic range queries and updates."
+            cardRef={segmentTreeCardRef}
+            onEnter={() => {}}
+            onLeave={() => {}}
+            onOpen={() => navigate(ROUTES.segmentTree)}
+            hidden={!matches('segment tree', 'range query', 'tree')}
+          >
+            <div className="flex w-full flex-wrap items-center justify-center gap-1.5 pt-8">
+              {['S', 'E', 'G', 'M', 'E', 'N', 'T'].map((char, index) => (
+                <div key={`${char}-${index}`} className="linked-node ll-node">
+                  {char}
+                </div>
+              ))}
+            </div>
+          </LibraryCard>
+
+          <LibraryCard
+            index="13"
+            title="Trie"
+            meta="Insert · Search · Prefix"
+            description="Tree data structure used to locate specific keys within a set with shared prefixes."
+            cardRef={trieCardRef}
+            onEnter={() => {}}
+            onLeave={() => {}}
+            onOpen={() => navigate(ROUTES.trie)}
+            hidden={!matches('trie', 'prefix', 'tree')}
+          >
+            <div className="flex w-full flex-wrap items-center justify-center gap-1.5 pt-8">
+              {['T', 'R', 'I', 'E'].map((char, index) => (
+                <div key={`${char}-${index}`} className="linked-node ll-node">
+                  {char}
                 </div>
               ))}
             </div>

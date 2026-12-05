@@ -402,14 +402,24 @@ const TreePage = () => {
 
     tl.eventCallback('onComplete', () => {
       setIsPlaying(false);
-      setPhaseLabel(`${traversal} traversal complete!`);
+      setPhaseLabel(
+        `${traversal} Traversal complete! Order visited: ${sequence.join(' → ')}`
+      );
     });
 
     // Reset all node colours first
     addLabel('step-reset');
     tl.call(
       () => {
-        setPhaseLabel(`Starting ${traversal} traversal…`);
+        const orderDescription =
+          traversal === 'inorder'
+            ? 'Left subtree → Root → Right subtree'
+            : traversal === 'preorder'
+            ? 'Root → Left subtree → Right subtree'
+            : 'Left subtree → Right subtree → Root';
+        setPhaseLabel(
+          `Starting ${traversal.toUpperCase()} traversal (${orderDescription}).`
+        );
       },
       undefined,
       'step-reset'
@@ -443,10 +453,22 @@ const TreePage = () => {
       addLabel(stepLabel);
 
       tl.call(
-        () =>
+        () => {
+          const stepNum = i + 1;
+          const totalSteps = sequence.length;
+          let roleDesc = '';
+          if (traversal === 'inorder') {
+            roleDesc = 'Left subtree resolved → Processing current node';
+          } else if (traversal === 'preorder') {
+            roleDesc = 'Root processed first → Proceeding down to children';
+          } else {
+            roleDesc = 'Children fully evaluated → Processing parent node';
+          }
+
           setPhaseLabel(
-            `Visiting node ${val}  (step ${i + 1} / ${sequence.length})`
-          ),
+            `Step ${stepNum}/${totalSteps}: Visited Node ${val}. (${roleDesc})`
+          );
+        },
         undefined,
         stepLabel
       );

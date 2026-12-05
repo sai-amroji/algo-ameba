@@ -43,6 +43,8 @@ export type SortFrame = {
   rightPtr?: string;
   // Label shown above the bars for educational context
   phaseLabel?: string;
+  // Maps to codeLines key in AlgoInfo — drives sidebar line highlighting
+  stepKey?: string;
 };
 
 const cloneBars = (bars: SortBar[]) => bars.map((bar) => ({ ...bar }));
@@ -75,12 +77,14 @@ export const buildBubbleSortFrames = (initialBars: SortBar[]): SortFrame[] => {
   const sortedIds = new Set<string>();
 
   pushFrame(frames, bars, {}, 0.3, undefined, {
-    phaseLabel: 'Starting Bubble Sort — largest elements bubble to the end.',
+    phaseLabel: 'Bubble Sort begins — repeatedly comparing adjacent pairs and bubbling the largest values to the end.',
+    stepKey: 'start',
   });
 
   for (let i = 0; i < bars.length - 1; i++) {
     pushFrame(frames, bars, {}, 0.2, undefined, {
-      phaseLabel: `Pass ${i + 1} of ${bars.length - 1}`,
+      phaseLabel: `Pass ${i + 1} of ${bars.length - 1}: Bubbling the next largest value towards index ${bars.length - 1 - i}.`,
+      stepKey: 'pass',
     });
     for (let j = 0; j < bars.length - 1 - i; j++) {
       const states: Record<string, SortBarState> = {};
@@ -89,11 +93,17 @@ export const buildBubbleSortFrames = (initialBars: SortBar[]): SortFrame[] => {
       });
       states[bars[j].id] = 'comparing';
       states[bars[j + 1].id] = 'comparing';
+      const isOutOfOrder = bars[j].value > bars[j + 1].value;
       pushFrame(frames, bars, states, 0.55, undefined, {
-        phaseLabel: `Comparing ${bars[j].value} and ${bars[j + 1].value}`,
+        phaseLabel: `Comparing ${bars[j].value} and ${bars[j + 1].value}: ${
+          isOutOfOrder
+            ? `${bars[j].value} > ${bars[j + 1].value} (out of order, swapping)`
+            : `${bars[j].value} ≤ ${bars[j + 1].value} (in order, no swap)`
+        }`,
+        stepKey: 'compare',
       });
 
-      if (bars[j].value > bars[j + 1].value) {
+      if (isOutOfOrder) {
         [bars[j], bars[j + 1]] = [bars[j + 1], bars[j]];
         const swapStates: Record<string, SortBarState> = {};
         sortedIds.forEach((id) => {
@@ -102,7 +112,8 @@ export const buildBubbleSortFrames = (initialBars: SortBar[]): SortFrame[] => {
         swapStates[bars[j].id] = 'swapping';
         swapStates[bars[j + 1].id] = 'swapping';
         pushFrame(frames, bars, swapStates, 0.6, undefined, {
-          phaseLabel: `Swapping — ${bars[j].value} < ${bars[j + 1].value}, so swap`,
+          phaseLabel: `Swapped ${bars[j].value} and ${bars[j + 1].value} so the larger value moves rightward.`,
+          stepKey: 'swap',
         });
       }
     }
@@ -113,7 +124,8 @@ export const buildBubbleSortFrames = (initialBars: SortBar[]): SortFrame[] => {
       passStates[id] = 'sorted';
     });
     pushFrame(frames, bars, passStates, 0.4, undefined, {
-      phaseLabel: `${bars[bars.length - 1 - i].value} is now in its final position`,
+      phaseLabel: `Pass ${i + 1} complete: ${bars[bars.length - 1 - i].value} reached the end and is locked at index ${bars.length - 1 - i}.`,
+      stepKey: 'placed',
     });
   }
 
@@ -123,7 +135,8 @@ export const buildBubbleSortFrames = (initialBars: SortBar[]): SortFrame[] => {
     endStates[id] = 'sorted';
   });
   pushFrame(frames, bars, endStates, 0.5, undefined, {
-    phaseLabel: 'Array fully sorted!',
+    phaseLabel: 'All passes complete! Array is sorted in ascending order.',
+    stepKey: 'done',
   });
 
   return frames;
@@ -138,14 +151,14 @@ export const buildSelectionSortFrames = (
   const sortedIds = new Set<string>();
 
   pushFrame(frames, bars, {}, 0.3, undefined, {
-    phaseLabel: 'Starting Selection Sort — find the minimum in each pass.',
+    phaseLabel: 'Selection Sort begins — repeatedly scans the unsorted region to find the minimum element and place it at the front.',
   });
 
   for (let i = 0; i < bars.length - 1; i++) {
     let minIndex = i;
 
     pushFrame(frames, bars, {}, 0.2, undefined, {
-      phaseLabel: `Pass ${i + 1}: scanning for minimum from index ${i}`,
+      phaseLabel: `Pass ${i + 1}: Scanning from index ${i} to ${bars.length - 1} to find the minimum element for slot ${i}.`,
     });
 
     for (let j = i + 1; j < bars.length; j++) {
@@ -155,11 +168,16 @@ export const buildSelectionSortFrames = (
       });
       states[bars[minIndex].id] = 'checking';
       states[bars[j].id] = 'comparing';
+      const isSmaller = bars[j].value < bars[minIndex].value;
       pushFrame(frames, bars, states, 0.5, undefined, {
-        phaseLabel: `Checking ${bars[j].value} vs current min ${bars[minIndex].value}`,
+        phaseLabel: `Comparing candidate ${bars[j].value} with current min ${bars[minIndex].value}: ${
+          isSmaller
+            ? `${bars[j].value} < ${bars[minIndex].value} (new minimum found!)`
+            : `${bars[j].value} ≥ ${bars[minIndex].value} (keep current min)`
+        }`,
       });
 
-      if (bars[j].value < bars[minIndex].value) {
+      if (isSmaller) {
         minIndex = j;
         const minStates: Record<string, SortBarState> = {};
         sortedIds.forEach((id) => {
@@ -167,7 +185,7 @@ export const buildSelectionSortFrames = (
         });
         minStates[bars[minIndex].id] = 'checking';
         pushFrame(frames, bars, minStates, 0.45, undefined, {
-          phaseLabel: `New minimum found: ${bars[minIndex].value} at index ${minIndex}`,
+          phaseLabel: `Updated minimum: ${bars[minIndex].value} at index ${minIndex}.`,
         });
       }
     }
@@ -181,7 +199,7 @@ export const buildSelectionSortFrames = (
       swapStates[bars[i].id] = 'swapping';
       swapStates[bars[minIndex].id] = 'swapping';
       pushFrame(frames, bars, swapStates, 0.6, undefined, {
-        phaseLabel: `Placing minimum ${bars[i].value} at index ${i}`,
+        phaseLabel: `Swapping found minimum ${bars[i].value} into its correct sorted slot at index ${i}.`,
       });
     }
 
@@ -191,7 +209,7 @@ export const buildSelectionSortFrames = (
       passStates[id] = 'sorted';
     });
     pushFrame(frames, bars, passStates, 0.35, undefined, {
-      phaseLabel: `${bars[i].value} is now in its final position`,
+      phaseLabel: `Slot ${i} is now locked with ${bars[i].value}. Sorted region covers indices 0..${i}.`,
     });
   }
 
@@ -201,7 +219,7 @@ export const buildSelectionSortFrames = (
     endStates[id] = 'sorted';
   });
   pushFrame(frames, bars, endStates, 0.5, undefined, {
-    phaseLabel: 'Array fully sorted!',
+    phaseLabel: 'All passes complete! Array is sorted in ascending order.',
   });
 
   return frames;
@@ -217,14 +235,14 @@ export const buildInsertionSortFrames = (
 
   pushFrame(frames, bars, {}, 0.3, undefined, {
     phaseLabel:
-      'Starting Insertion Sort — build a sorted region one element at a time.',
+      'Insertion Sort begins — builds a sorted subarray on the left by shifting larger elements right and inserting each new element in place.',
   });
 
   for (let i = 1; i < bars.length; i++) {
     let j = i;
 
     pushFrame(frames, bars, {}, 0.2, undefined, {
-      phaseLabel: `Inserting ${bars[i].value} into the sorted region`,
+      phaseLabel: `Picking key element ${bars[i].value} at index ${i} to insert into the sorted partition (0..${i - 1}).`,
     });
 
     while (j > 0) {
@@ -237,11 +255,16 @@ export const buildInsertionSortFrames = (
       });
       compareStates[left.id] = 'comparing';
       compareStates[right.id] = 'checking';
+      const shouldShift = right.value < left.value;
       pushFrame(frames, bars, compareStates, 0.5, undefined, {
-        phaseLabel: `${right.value} < ${left.value}? — ${right.value < left.value ? 'Yes, shift right' : 'No, stop here'}`,
+        phaseLabel: `Comparing key ${right.value} with ${left.value}: ${
+          shouldShift
+            ? `${right.value} < ${left.value} → ${left.value} must shift right to make room`
+            : `${right.value} ≥ ${left.value} → Valid insertion position found!`
+        }`,
       });
 
-      if (left.value <= right.value) break;
+      if (!shouldShift) break;
 
       [bars[j - 1], bars[j]] = [bars[j], bars[j - 1]];
       const swapStates: Record<string, SortBarState> = {};
@@ -251,7 +274,7 @@ export const buildInsertionSortFrames = (
       swapStates[bars[j - 1].id] = 'swapping';
       swapStates[bars[j].id] = 'swapping';
       pushFrame(frames, bars, swapStates, 0.55, undefined, {
-        phaseLabel: `Shifting ${bars[j].value} one position right`,
+        phaseLabel: `Shifted ${bars[j].value} rightward to index ${j}; key moves to index ${j - 1}.`,
       });
 
       j -= 1;
@@ -263,7 +286,7 @@ export const buildInsertionSortFrames = (
       passStates[id] = 'sorted';
     });
     pushFrame(frames, bars, passStates, 0.35, undefined, {
-      phaseLabel: `Sorted region now covers indices 0–${i}`,
+      phaseLabel: `Sorted prefix now cleanly covers indices 0..${i}.`,
     });
   }
 
@@ -272,7 +295,7 @@ export const buildInsertionSortFrames = (
     endStates[bar.id] = 'sorted';
   });
   pushFrame(frames, bars, endStates, 0.5, undefined, {
-    phaseLabel: 'Array fully sorted!',
+    phaseLabel: 'All passes complete! Array is sorted in ascending order.',
   });
 
   return frames;
@@ -501,7 +524,7 @@ export const buildMergeSortFrames = (initialBars: SortBar[]): SortFrame[] => {
       sortedStates,
       0.8,
       buildOffsets(low, high, {}, { xFraction: 0, yLevel: 0 }),
-      { phaseLabel: `Merged [${low}…${high}]` }
+      { phaseLabel: `Conquer: Merged subarray [${low}..${high}] successfully in sorted order.` }
     );
   };
 
@@ -511,6 +534,8 @@ export const buildMergeSortFrames = (initialBars: SortBar[]): SortFrame[] => {
       const s: Record<string, SortBarState> = { [bars[low].id]: 'sorted' };
       pushFrame(frames, bars, s, 0.5, {
         [bars[low].id]: { xFraction: 0, yLevel: 0 },
+      }, {
+        phaseLabel: `Base case: Subarray [${low}..${low}] has only 1 element (${bars[low].value}), which is trivially sorted.`,
       });
       return;
     }
@@ -527,7 +552,7 @@ export const buildMergeSortFrames = (initialBars: SortBar[]): SortFrame[] => {
       1.1, // breathe — user reads the split
       buildSplitOffsets(low, mid, high, depth + 1),
       {
-        phaseLabel: `Split [${low}…${high}] → [${low}…${mid}] + [${mid + 1}…${high}]`,
+        phaseLabel: `Divide: Splitting [${low}..${high}] at midpoint ${mid} into left [${low}..${mid}] and right [${mid + 1}..${high}].`,
       }
     );
 
@@ -543,7 +568,7 @@ export const buildMergeSortFrames = (initialBars: SortBar[]): SortFrame[] => {
       mergeStates,
       0.8,
       buildOffsets(low, high, {}, { xFraction: 0, yLevel: 0 }),
-      { phaseLabel: `Merging [${low}…${high}]` }
+      { phaseLabel: `Preparing to merge sorted halves [${low}..${mid}] and [${mid + 1}..${high}].` }
     );
 
     mergeRange(low, mid, high, depth);
@@ -637,7 +662,7 @@ export const buildQuickSortFrames = (initialBars: SortBar[]): SortFrame[] => {
       rangeStates(low, high, 'active', { [pivotId]: 'pivot' }),
       1.0, // let the user read: "this is the pivot"
       undefined,
-      { phaseLabel: `Pivot: ${pivotBar.value}  (partition [${low}…${high}])` }
+      { phaseLabel: `Partitioning range [${low}..${high}] with pivot ${pivotBar.value} (chosen from index ${high}).` }
     );
 
     // ── Scan j across the partition ─────────────────────────────────────────
@@ -648,14 +673,23 @@ export const buildQuickSortFrames = (initialBars: SortBar[]): SortFrame[] => {
       };
       if (i >= low) scanOverrides[bars[i].id] = 'checking';
 
+      const isLessOrEqual = bars[j].value <= pivotBar.value;
       pushFrame(
         frames,
         bars,
         rangeStates(low, high, 'active', scanOverrides),
-        0.65 // per-element scan — a little breath
+        0.65, // per-element scan — a little breath
+        undefined,
+        {
+          phaseLabel: `Comparing ${bars[j].value} with pivot ${pivotBar.value}: ${
+            isLessOrEqual
+              ? `${bars[j].value} ≤ ${pivotBar.value} (belongs in left partition)`
+              : `${bars[j].value} > ${pivotBar.value} (belongs in right partition)`
+          }`,
+        }
       );
 
-      if (bars[j].value <= pivotBar.value) {
+      if (isLessOrEqual) {
         i++;
         if (i !== j) {
           // Swap i and j
@@ -669,7 +703,11 @@ export const buildQuickSortFrames = (initialBars: SortBar[]): SortFrame[] => {
             frames,
             bars,
             rangeStates(low, high, 'active', swapOverrides),
-            0.7 // swap is meaningful — let it breathe
+            0.7, // swap is meaningful — let it breathe
+            undefined,
+            {
+              phaseLabel: `Swapped ${bars[i].value} and ${bars[j].value} so elements ≤ pivot stay on the left.`,
+            }
           );
         }
       }
@@ -692,7 +730,10 @@ export const buildQuickSortFrames = (initialBars: SortBar[]): SortFrame[] => {
         bars,
         rangeStates(low, high, 'active', { [pivotId]: 'pivot' }),
         0.55,
-        liftOffsets
+        liftOffsets,
+        {
+          phaseLabel: `Moving pivot ${pivotBar.value} to its partition boundary at index ${pivotFinalIdx}.`,
+        }
       );
 
       // Perform the actual swap into final position
@@ -714,7 +755,10 @@ export const buildQuickSortFrames = (initialBars: SortBar[]): SortFrame[] => {
           [bars[pivotFinalIdx].id]: 'placed',
         }),
         0.6,
-        settleOffsets
+        settleOffsets,
+        {
+          phaseLabel: `Pivot ${bars[pivotFinalIdx].value} placed at index ${pivotFinalIdx}. Elements to its left are ≤, elements to right are >.`,
+        }
       );
     } else {
       // Pivot was already in the right place — just swap without lift animation
@@ -729,7 +773,7 @@ export const buildQuickSortFrames = (initialBars: SortBar[]): SortFrame[] => {
       rangeStates(low, high, 'active', { [bars[pivotFinalIdx].id]: 'sorted' }),
       0.7,
       undefined,
-      { phaseLabel: `${bars[pivotFinalIdx].value} is in its final position` }
+      { phaseLabel: `Pivot ${bars[pivotFinalIdx].value} is now permanently locked in its final position.` }
     );
 
     return pivotFinalIdx;

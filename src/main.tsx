@@ -12,6 +12,11 @@ import LinkedListPage from '@/components/linkedlist/llPage.tsx';
 import GraphPage from '@/components/graph/GraphPage.tsx';
 import HeapPage from '@/components/heap/HeapPage.tsx';
 import TreePage from '@/components/tree/TreePage.tsx';
+import GreedyPage from '@/components/greddy/GreddyPage.tsx';
+import DynamicProgrammingPage from '@/components/dp/DynamicProgrammingPage.tsx';
+import SlidingWindowPage from '@/components/slidingwindow/SlidingWindowPage.tsx';
+import SegmentTreePage from '@/components/segmenttree/SegmentTreePage.tsx';
+import TriePage from '@/components/trie/TriePage.tsx';
 import Homepage from '@/pages/Homepage.tsx';
 import LandingPage from '@/pages/LandingPage.tsx';
 import AboutPage from '@/pages/AboutPage.tsx';
@@ -115,6 +120,46 @@ createRoot(document.getElementById('root')!).render(
           element={
             <PageTransition>
               <HeapPage />
+            </PageTransition>
+          }
+        />
+        <Route
+          path={ROUTES.greedy}
+          element={
+            <PageTransition>
+              <GreedyPage />
+            </PageTransition>
+          }
+        />
+        <Route
+          path={ROUTES.dp}
+          element={
+            <PageTransition>
+              <DynamicProgrammingPage />
+            </PageTransition>
+          }
+        />
+        <Route
+          path={ROUTES.segmentTree}
+          element={
+            <PageTransition>
+              <SegmentTreePage />
+            </PageTransition>
+          }
+        />
+        <Route
+          path={ROUTES.trie}
+          element={
+            <PageTransition>
+              <TriePage />
+            </PageTransition>
+          }
+        />
+        <Route
+          path={ROUTES.slidingWindow}
+          element={
+            <PageTransition>
+              <SlidingWindowPage />
             </PageTransition>
           }
         />

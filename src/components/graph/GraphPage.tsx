@@ -29,6 +29,22 @@ import {
 
 const EDGE_BASE_COLOR = '#64748b'; // slate-500: visible on light and dark backgrounds
 
+/**
+ * Maps each graph algorithm to the code-line step keys declared in
+ * `algoInfo.ts`. The timeline emits these keys as it advances so the sidebar
+ * can highlight the matching lines without knowing any line numbers.
+ */
+const GRAPH_STEP_KEYS: Record<
+  string,
+  { start: string; step: string; path?: string }
+> = {
+  BFS: { start: 'start', step: 'explore' },
+  DFS: { start: 'start', step: 'visit' },
+  "Dijkstra's Algorithm": { start: 'start', step: 'relax', path: 'path' },
+  "Prim's Algorithm": { start: 'start', step: 'visit' },
+  "Kruskal's Algorithm": { start: 'start', step: 'edge' },
+};
+
 // Resolve a CSS custom property value at call-time (respects current theme)
 const getCSSVar = (varName: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
@@ -48,12 +64,16 @@ const GraphPage = () => {
 
   const [nextExploring, setNextExploring] = useState<number[]>([]);
   const [phaseLabel, setPhaseLabel] = useState(' ');
+  const [currentStep, setCurrentStep] = useState<string | null>(null);
 
   // --- Playback state (mirrors SortPage) ---
   const [isPlaying, setIsPlaying] = useState(false);
   const [speed, setSpeed] = useState(0.75);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
   const labelsRef = useRef<string[]>([]);
+  // Step key aligned with each label — keeps sidebar highlighting in sync
+  // even when the user steps through a paused timeline.
+  const stepKeysRef = useRef<(string | null)[]>([]);
 
   const graphRef = useRef<SVGSVGElement>(null);
 
@@ -115,8 +135,10 @@ const GraphPage = () => {
   const resetTimeline = () => {
     timelineRef.current?.clear().pause(0);
     labelsRef.current = [];
+    stepKeysRef.current = [];
     setIsPlaying(false);
     setPhaseLabel(' ');
+    setCurrentStep(null);
     setNextExploring([]);
     setPathFollowed([]);
   };
@@ -135,24 +157,51 @@ const GraphPage = () => {
 
     tl.clear().pause(0);
     labelsRef.current = [];
+    stepKeysRef.current = [];
+
+    const stepKeys = GRAPH_STEP_KEYS[algo] ?? {
+      start: 'start',
+      step: 'visit',
+    };
 
     tl.eventCallback('onComplete', () => {
       setIsPlaying(false);
-      setPhaseLabel('Done!');
+      setCurrentStep('done');
+      switch (algo) {
+        case 'BFS':
+          setPhaseLabel('BFS complete! All reachable nodes visited in order of shortest hop distance.');
+          break;
+        case 'DFS':
+          setPhaseLabel('DFS complete! All reachable branches fully traversed with recursion and backtracking.');
+          break;
+        case "Dijkstra's Algorithm":
+          setPhaseLabel('Dijkstra complete! Shortest paths and minimum cumulative distances determined.');
+          break;
+        case "Prim's Algorithm":
+          setPhaseLabel("Prim's complete! Minimum Spanning Tree constructed with minimal total edge weight.");
+          break;
+        case "Kruskal's Algorithm":
+          setPhaseLabel("Kruskal's complete! Minimum Spanning Tree formed with V - 1 non-cyclic edges.");
+          break;
+        default:
+          setPhaseLabel('Graph algorithm execution finished.');
+      }
     });
 
-    const addLabel = (key: string) => {
+    const addLabel = (key: string, stepKey: string | null = null) => {
       tl.addLabel(key);
       labelsRef.current.push(key);
+      stepKeysRef.current.push(stepKey);
     };
 
     // --- Step 0: Reset colours ---
-    addLabel('step-reset');
+    addLabel('step-reset', 'init');
     tl.call(
       () => {
         setNextExploring([]);
         setPathFollowed([]);
-        setPhaseLabel(`Initializing ${algo}…`);
+        setCurrentStep('init');
+        setPhaseLabel(`Initializing ${algo} on the current graph…`);
       },
       undefined,
       'step-reset'
@@ -172,12 +221,32 @@ const GraphPage = () => {
 
     // --- Step 1: Highlight start node ---
     const startLabel = 'step-start';
-    addLabel(startLabel);
+    addLabel(startLabel, stepKeys.start);
     tl.call(
       () => {
         if (exploringStates[0]) setNextExploring(exploringStates[0]);
         if (pathStates[0]) setPathFollowed(pathStates[0]);
-        setPhaseLabel(`Starting at node ${animateNodes[0]}`);
+        setCurrentStep(stepKeys.start);
+        const startNode = animateNodes[0];
+        switch (algo) {
+          case 'BFS':
+            setPhaseLabel(`Starting BFS at Node ${startNode}: Adding its immediate neighbors to the FIFO queue.`);
+            break;
+          case 'DFS':
+            setPhaseLabel(`Starting DFS at Node ${startNode}: Exploring as deep as possible along this branch.`);
+            break;
+          case "Dijkstra's Algorithm":
+            setPhaseLabel(`Starting Dijkstra at Node ${startNode} with distance = 0 (all other nodes set to ∞).`);
+            break;
+          case "Prim's Algorithm":
+            setPhaseLabel(`Starting Prim's MST from root Node ${startNode}: Searching for the cheapest connecting cut edge.`);
+            break;
+          case "Kruskal's Algorithm":
+            setPhaseLabel(`Starting Kruskal's MST: Examining sorted edges and picking those joining separate components.`);
+            break;
+          default:
+            setPhaseLabel(`Starting traversal from Node ${startNode}.`);
+        }
       },
       undefined,
       startLabel
@@ -200,13 +269,34 @@ const GraphPage = () => {
       const nextNode = animateNodes[i + 1];
       const stepLabel = `step-explore-${i}`;
 
-      addLabel(stepLabel);
+      addLabel(stepLabel, stepKeys.step);
 
       tl.call(
         () => {
           if (exploringStates[i + 1]) setNextExploring(exploringStates[i + 1]);
           if (pathStates[i + 1]) setPathFollowed(pathStates[i + 1]);
-          setPhaseLabel(`Exploring edge ${edge.source} → ${edge.target}`);
+          setCurrentStep(stepKeys.step);
+          const stepNum = i + 1;
+          const totalSteps = animateEdges.length;
+          switch (algo) {
+            case 'BFS':
+              setPhaseLabel(`Step ${stepNum}/${totalSteps}: Dequeued Node ${edge.source} → Visited neighbor Node ${edge.target} and queued it.`);
+              break;
+            case 'DFS':
+              setPhaseLabel(`Step ${stepNum}/${totalSteps}: Advanced branch Node ${edge.source} → Node ${edge.target}. Marking Node ${edge.target} visited.`);
+              break;
+            case "Dijkstra's Algorithm":
+              setPhaseLabel(`Step ${stepNum}/${totalSteps}: Relaxing edge ${edge.source} → ${edge.target} to see if it reduces distance to Node ${edge.target}.`);
+              break;
+            case "Prim's Algorithm":
+              setPhaseLabel(`Step ${stepNum}/${totalSteps}: Picked cheapest cut edge ${edge.source} — ${edge.target}. Added Node ${edge.target} to MST.`);
+              break;
+            case "Kruskal's Algorithm":
+              setPhaseLabel(`Step ${stepNum}/${totalSteps}: Edge ${edge.source} — ${edge.target} connects disjoint sets. Merging into MST without cycles.`);
+              break;
+            default:
+              setPhaseLabel(`Step ${stepNum}/${totalSteps}: Traversed edge ${edge.source} → ${edge.target}.`);
+          }
         },
         undefined,
         stepLabel
@@ -256,9 +346,14 @@ const GraphPage = () => {
       tl.to({}, { duration: 0.6 }); // pause before path reveal
 
       const pathRevealLabel = 'step-shortest-path';
-      addLabel(pathRevealLabel);
+      addLabel(pathRevealLabel, stepKeys.path ?? 'done');
       tl.call(
-        () => setPhaseLabel('Highlighting shortest path…'),
+        () => {
+          setCurrentStep(stepKeys.path ?? 'done');
+          setPhaseLabel(
+            'Target reached! Highlighting reconstructed shortest path from source to destination.'
+          );
+        },
         undefined,
         pathRevealLabel
       );
@@ -288,7 +383,7 @@ const GraphPage = () => {
               scale: 1.18,
               duration: 0.4,
               ease: 'back.out(1.5)',
-              onStart: () => setPhaseLabel(`Shortest path: node ${nextNode}`),
+              onStart: () => setPhaseLabel(`Shortest path route: Node ${edge.source} → Node ${nextNode}`),
             },
             `${spLabel}+=0.15`
           );
@@ -626,7 +721,9 @@ const GraphPage = () => {
     const labels = labelsRef.current;
     if (!tl || isPlaying || labels.length === 0) return;
     const ci = labels.indexOf(tl.currentLabel() ?? '');
-    tl.seek(labels[Math.min(ci < 0 ? 0 : ci + 1, labels.length - 1)]);
+    const target = Math.min(ci < 0 ? 0 : ci + 1, labels.length - 1);
+    tl.seek(labels[target]);
+    setCurrentStep(stepKeysRef.current[target] ?? null);
   };
 
   const prevStep = () => {
@@ -634,7 +731,9 @@ const GraphPage = () => {
     const labels = labelsRef.current;
     if (!tl || isPlaying || labels.length === 0) return;
     const ci = labels.indexOf(tl.currentLabel() ?? '');
-    tl.seek(labels[Math.max(ci <= 0 ? 0 : ci - 1, 0)]);
+    const target = Math.max(ci <= 0 ? 0 : ci - 1, 0);
+    tl.seek(labels[target]);
+    setCurrentStep(stepKeysRef.current[target] ?? null);
   };
 
   const currentConfig = algorithms[algo];
@@ -649,6 +748,7 @@ const GraphPage = () => {
         algo,
         defaultVisible: false,
       }}
+      currentStep={currentStep}
     >
       <div className="flex flex-col h-screen w-full shell">
         {/* ── Toolbar ────────────────────────────────────────────────────────── */}
@@ -681,7 +781,7 @@ const GraphPage = () => {
             <div className="flex flex-wrap gap-1 ml-1">
               <input
                 className="input max-w-[140px]"
-                placeholder="Nodes"
+                placeholder="Node count"
                 value={numNodes}
                 onChange={(e) => setNumNodes(e.target.value)}
               />

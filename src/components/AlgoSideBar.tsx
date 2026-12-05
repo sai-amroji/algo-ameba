@@ -24,6 +24,11 @@ interface AlgoSideBarProps {
   isOpen: boolean;
   onClose: () => void;
   algoInfo: AlgoInfo | null;
+  /** Line numbers (1-indexed) to highlight in the active code tab. */
+  highlightedLines?: number[];
+  /** Controlled active language — lifted to AlgoBookShell for cross-tab lookup. */
+  activeLang?: keyof AlgoInfo['implementations'];
+  onLangChange?: (lang: keyof AlgoInfo['implementations']) => void;
 }
 
 const PRISM_LANG: Record<keyof AlgoInfo['implementations'], string> = {
@@ -47,7 +52,7 @@ const MIN_WIDTH = 360;
 const MAX_WIDTH = 620;
 const DEFAULT_WIDTH = 420;
 
-const AlgoSideBar = ({ isOpen, onClose, algoInfo }: AlgoSideBarProps) => {
+const AlgoSideBar = ({ isOpen, onClose, algoInfo, highlightedLines = [], activeLang: activeLangProp, onLangChange }: AlgoSideBarProps) => {
   const [width, setWidth] = useState(DEFAULT_WIDTH);
   const [langTab, setLangTab] =
     useState<keyof AlgoInfo['implementations']>('python');
@@ -59,9 +64,17 @@ const AlgoSideBar = ({ isOpen, onClose, algoInfo }: AlgoSideBarProps) => {
       window.matchMedia('(prefers-color-scheme: dark)').matches);
 
   const sidebarRef = useRef<HTMLElement>(null);
+  const codeScrollRef = useRef<HTMLDivElement>(null);
   const isDragging = useRef(false);
   const dragStartX = useRef(0);
   const dragStartWidth = useRef(DEFAULT_WIDTH);
+
+  // Sync internal tab with controlled prop (from AlgoBookShell)
+  const activeLang = activeLangProp ?? langTab;
+  const handleLangChange = (lang: keyof AlgoInfo['implementations']) => {
+    setLangTab(lang);
+    onLangChange?.(lang);
+  };
 
   const onHandleMouseDown = useCallback(
     (e: React.MouseEvent) => {
@@ -106,6 +119,18 @@ const AlgoSideBar = ({ isOpen, onClose, algoInfo }: AlgoSideBarProps) => {
         setTimeout(() => setCopied(false), 2000);
       });
   };
+
+  // Auto-scroll code panel to the first highlighted line when lines change
+  useEffect(() => {
+    if (!codeScrollRef.current || highlightedLines.length === 0) return;
+    const firstLine = highlightedLines[0];
+    const LINE_HEIGHT = 24; // 14px font * 1.7 lineHeight ≈ 24px
+    const target = (firstLine - 1) * LINE_HEIGHT;
+    const el = codeScrollRef.current;
+    if (target < el.scrollTop || target > el.scrollTop + el.clientHeight - LINE_HEIGHT * 3) {
+      el.scrollTo({ top: Math.max(0, target - el.clientHeight / 3), behavior: 'smooth' });
+    }
+  }, [highlightedLines]);
 
   // ── Staggered entrance when sidebar opens or algoInfo changes ────────────
   useGSAP(
@@ -260,9 +285,9 @@ const AlgoSideBar = ({ isOpen, onClose, algoInfo }: AlgoSideBarProps) => {
               <>
                 {/* Language underline tabs — same Tabs component, nested */}
                 <Tabs
-                  value={langTab}
+                  value={activeLang}
                   onValueChange={(v) =>
-                    setLangTab(v as keyof AlgoInfo['implementations'])
+                    handleLangChange(v as keyof AlgoInfo['implementations'])
                   }
                   className="flex flex-col flex-1 min-h-0"
                 >
@@ -306,40 +331,58 @@ const AlgoSideBar = ({ isOpen, onClose, algoInfo }: AlgoSideBarProps) => {
                       value={key}
                       className="algo-code-wrap algo-panel-animate"
                     >
-                      <SyntaxHighlighter
-                        language={PRISM_LANG[key]}
-                        style={isDark ? vscDarkPlus : oneLight}
-                        customStyle={{
-                          margin: 0,
-                          padding: '1.25rem 1rem',
-                          borderRadius: 0,
-                          fontSize: '14px',
-                          lineHeight: '1.7',
-                          background: isDark ? '#0e1117' : '#ffffff',
-                          height: '100%',
-                          overflowY: 'auto',
-                          overflowX: 'auto',
-                        }}
-                        codeTagProps={{
-                          style: {
-                            fontFamily:
-                              "'IBM Plex Mono', 'Fira Code', monospace",
-                          },
-                        }}
-                        showLineNumbers
-                        lineNumberStyle={{
-                          minWidth: '2.5em',
-                          paddingRight: '1em',
-                          color: isDark
-                            ? 'rgba(255,255,255,0.18)'
-                            : 'rgba(0,0,0,0.25)',
-                          userSelect: 'none',
-                          fontSize: '12px',
-                        }}
-                        wrapLongLines={false}
+                      <div
+                        ref={key === activeLang ? codeScrollRef : undefined}
+                        style={{ height: '100%', overflowY: 'auto', overflowX: 'auto' }}
                       >
-                        {algoInfo.implementations[key]}
-                      </SyntaxHighlighter>
+                        <SyntaxHighlighter
+                          language={PRISM_LANG[key]}
+                          style={isDark ? vscDarkPlus : oneLight}
+                          customStyle={{
+                            margin: 0,
+                            padding: '1.25rem 1rem',
+                            borderRadius: 0,
+                            fontSize: '14px',
+                            lineHeight: '1.7',
+                            background: isDark ? '#0e1117' : '#ffffff',
+                            minHeight: '100%',
+                          }}
+                          codeTagProps={{
+                            style: {
+                              fontFamily:
+                                "'IBM Plex Mono', 'Fira Code', monospace",
+                            },
+                          }}
+                          showLineNumbers
+                          lineNumberStyle={{
+                            minWidth: '2.5em',
+                            paddingRight: '1em',
+                            color: isDark
+                              ? 'rgba(255,255,255,0.18)'
+                              : 'rgba(0,0,0,0.25)',
+                            userSelect: 'none',
+                            fontSize: '12px',
+                          }}
+                          wrapLines
+                          lineProps={(lineNumber) => ({
+                            style:
+                              highlightedLines.includes(lineNumber as number)
+                                ? {
+                                    display: 'block',
+                                    background: isDark
+                                      ? 'rgba(250, 200, 0, 0.13)'
+                                      : 'rgba(250, 200, 0, 0.22)',
+                                    borderLeft: '3px solid #f59e0b',
+                                    marginLeft: '-1rem',
+                                    paddingLeft: '1rem',
+                                  }
+                                : { display: 'block' },
+                          })}
+                          wrapLongLines={false}
+                        >
+                          {algoInfo.implementations[key]}
+                        </SyntaxHighlighter>
+                      </div>
                     </TabsContent>
                   ))}
                 </Tabs>

@@ -34,6 +34,14 @@ const algosOptionMap: Record<string, string[]> = {
   'circular queue': ['enqueue', 'dequeue', 'peek', 'clear'],
 };
 
+const QUEUE_ALGO_LABELS: Record<string, string> = {
+  queue: 'Standard Queue (FIFO)',
+  deque: 'Double-Ended Queue (Deque)',
+  'circular queue': 'Circular Queue',
+  'monotonic inc queue': 'Monotonic Increasing Queue',
+  'monotonic dec queue': 'Monotonic Decreasing Queue',
+};
+
 const OPERATION_LABELS: Record<string, string> = {
   enqueue: 'Enqueue',
   enqueueFirst: 'Enqueue front',
@@ -67,6 +75,9 @@ const QueuePage = () => {
   }, []);
 
   const generateRandomArray = () => {
+    setPhaseLabel(
+      `Generated random elements for ${QUEUE_ALGO_LABELS[selectedAlgo] ?? 'Queue'}.`
+    );
     // Clear queue first
     setQueue([]);
     setRemovingIds(new Set());
@@ -79,6 +90,15 @@ const QueuePage = () => {
       vals.push(Math.floor(Math.random() * 100));
       num -= 1;
     }
+
+    // A monotonic queue must satisfy its invariant from the very first
+    // frame — random values would otherwise show a non-monotonic deque.
+    if (selectedAlgo === 'monotonic inc queue') {
+      vals.sort((a, b) => a - b);
+    } else if (selectedAlgo === 'monotonic dec queue') {
+      vals.sort((a, b) => b - a);
+    }
+
     enqueue(vals);
   };
   const animateIn = contextSafe((el: HTMLDivElement) => {
@@ -120,15 +140,10 @@ const QueuePage = () => {
 
   const monotonicEnqueue = (value: number, isInc: boolean) => {
     if (active.length === 0) {
-      enqueue([value], false);
-      return;
-    }
-
-    if (active.length >= MAX_QUEUE_SIZE) {
-      toast.error(`Queue is full!`, {
-        position: 'bottom-right',
-        closeButton: true,
-      });
+      setPhaseLabel(
+        `Queue is empty. ${value} becomes the first element and establishes the monotonic baseline.`
+      );
+      enqueue([value], false, false);
       return;
     }
 
@@ -140,12 +155,25 @@ const QueuePage = () => {
       popCount++;
     }
 
+    if (active.length - popCount + 1 > MAX_QUEUE_SIZE) {
+      toast.error(`Queue is full!`, {
+        position: 'bottom-right',
+        closeButton: true,
+      });
+      return;
+    }
+
     if (popCount === 0) {
-      enqueue([value], false);
+      const mode = isInc ? 'increasing' : 'decreasing';
+      setPhaseLabel(
+        `Enqueue ${value}: invariant satisfied — appending keeps the queue monotonic ${mode} from front to back.`
+      );
+      enqueue([value], false, false);
       return;
     }
 
     const itemsToPop = active.slice(active.length - popCount);
+    const mode = isInc ? 'increasing' : 'decreasing';
 
     const processPops = async () => {
       // itemsToPop is in order from front to back of the chunk.
@@ -153,15 +181,25 @@ const QueuePage = () => {
       const toPopReversed = [...itemsToPop].reverse();
 
       for (const target of toPopReversed) {
+        const symbol = isInc ? '≥' : '≤';
         setPhaseLabel(
-          `${target.value} ${isInc ? '<' : '>'} ${value} breaks monotonic property. Popping.`
+          `Monotonic violation: rear element ${target.value} ${symbol} incoming ${value}. Evicting ${target.value} before enqueue.`
         );
 
         const el = itemRefs.current.get(target.id);
         if (el) {
-          gsap.to(el, {
+          // Colour the card itself (the wrapper is transparent), then lift it
+          // slightly before it leaves from the rear so the eviction reads as
+          // one continuous motion.
+          const card = el.querySelector('.viz-item') as HTMLElement | null;
+          const highlightTarget = card ?? el;
+          gsap.to(highlightTarget, {
             backgroundColor: 'var(--viz-bar-swapping-bg)',
+            color: 'var(--viz-bar-swapping-text)',
+            scale: 1.05,
+            transformOrigin: 'center center',
             duration: 0.3,
+            ease: 'power2.out',
           });
           await new Promise((r) => setTimeout(r, 600)); // Breathing space
 
@@ -170,6 +208,7 @@ const QueuePage = () => {
             gsap.to(el, {
               opacity: 0,
               x: 80,
+              y: -10,
               scale: 0.85,
               duration: 0.4,
               ease: 'power2.in',
@@ -190,15 +229,25 @@ const QueuePage = () => {
         }
       }
 
-      setPhaseLabel(`Enqueuing ${value} to Queue`);
-      enqueue([value], false);
+      // Append directly: `enqueue` would read a stale `active` snapshot that
+      // still contains the elements we just evicted.
+      const item = { id: nextId.current++, value };
+      setQueue((prev) => [...prev, item]);
+      setPhaseLabel(
+        `Enqueue ${value}: monotonic ${mode} invariant restored — ${value} is now at the rear.`
+      );
+      setTimeout(() => {
+        const el = itemRefs.current.get(item.id);
+        if (el) animateIn(el);
+      }, 20);
     };
 
     processPops();
   };
 
-  const enqueue = (values: number[], toFront = false) => {
+  const enqueue = (values: number[], toFront = false, announce = true) => {
     if (active.length + values.length > MAX_QUEUE_SIZE) {
+      setPhaseLabel(`Cannot enqueue: Queue has reached maximum capacity (${MAX_QUEUE_SIZE} items).`);
       toast.error(`Queue is full! (max ${MAX_QUEUE_SIZE} items)`, {
         position: 'bottom-right',
         closeButton: true,
@@ -209,6 +258,9 @@ const QueuePage = () => {
     setQueue((prev) =>
       toFront ? [...newItems, ...prev] : [...prev, ...newItems]
     );
+    if (announce && !toFront && values.length === 1) {
+      setPhaseLabel(`Enqueue: Added ${values[0]} to rear (FIFO: First-In, First-Out).`);
+    }
     newItems.forEach((item, idx) => {
       setTimeout(
         () => {
@@ -222,6 +274,7 @@ const QueuePage = () => {
 
   const dequeue = (fromBack = false) => {
     if (active.length === 0) {
+      setPhaseLabel('Cannot dequeue: Queue is currently empty (underflow).');
       toast('Queue is empty!', {
         position: 'bottom-right',
         closeButton: true,
@@ -231,6 +284,7 @@ const QueuePage = () => {
     const target = fromBack ? active[active.length - 1] : active[0];
     const el = itemRefs.current.get(target.id);
     if (!el) return;
+    setPhaseLabel(`Dequeue: Removed ${target.value} from ${fromBack ? 'back' : 'front'}.`);
     setRemovingIds((prev) => new Set(prev).add(target.id));
     animateOut(el, () => {
       setQueue((prev) => prev.filter((i) => i.id !== target.id));
@@ -249,6 +303,7 @@ const QueuePage = () => {
 
   const peek = () => {
     if (active.length === 0) {
+      setPhaseLabel('Cannot peek: Queue is currently empty.');
       toast('Queue is empty!', {
         position: 'bottom-right',
         closeButton: true,
@@ -256,7 +311,7 @@ const QueuePage = () => {
       return;
     }
 
-    setPhaseLabel(`Peek → Front value is ${active[0].value}`);
+    setPhaseLabel(`Peek: Front element is ${active[0].value} (next in line to be dequeued).`);
 
     const el = itemRefs.current.get(active[0].id);
     if (el) {
@@ -413,16 +468,16 @@ const QueuePage = () => {
   return (
     <AlgoBookShell
       algoInfo={QUEUE_INFO}
-      helper={{ text: phaseLabel, defaultVisible: false }}
+      helper={{ text: phaseLabel || ' ', defaultVisible: true }}
     >
-      <div className="min-h-screen bg-background flex flex-col">
+      <div className="flex h-full min-h-0 flex-col bg-background">
         {/* Navbar */}
-        <div className="algo-toolbar">
+        <div className="algo-toolbar shrink-0">
           <div className="flex flex-wrap items-center gap-3">
             <LibraryBackButton />
             <Input
               className="input w-32"
-              placeholder="value"
+              placeholder="Value"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyUp={(e) => {
@@ -481,15 +536,15 @@ const QueuePage = () => {
           </div>
 
           <Select value={selectedAlgo} onValueChange={handleAlgoChange}>
-            <SelectTrigger className="w-44 select-trigger">
+            <SelectTrigger className="w-56 select-trigger">
               <SelectValue placeholder="Select type" />
             </SelectTrigger>
             <SelectContent className="select-content">
               <SelectGroup>
-                <SelectLabel>Queue</SelectLabel>
+                <SelectLabel>Queue Type</SelectLabel>
                 {algos.map((a) => (
                   <SelectItem key={a} value={a}>
-                    {a}
+                    {QUEUE_ALGO_LABELS[a] ?? a}
                   </SelectItem>
                 ))}
               </SelectGroup>
@@ -498,7 +553,7 @@ const QueuePage = () => {
         </div>
 
         {/* Main canvas */}
-        <div className="flex-1 flex flex-col justify-center items-center px-8 py-6 gap-4">
+        <div className="flex min-h-0 flex-1 flex-col justify-center items-center px-8 py-6 gap-4">
           {/* Direction label */}
           <div className="flex w-full max-w-5xl justify-between text-[11px] font-mono muted-text px-1">
             <span>Front</span>
@@ -556,18 +611,18 @@ const QueuePage = () => {
         </div>
 
         {/* Footer */}
-        <footer className="px-8 py-4 border-t flex justify-between items-center panel-bg">
-          <span className="text-xs font-mono muted-text capitalize">
-            {selectedAlgo}
-          </span>
-          <span className="text-xs font-mono text-brand">
-            {activeLen} / 10 items
-          </span>
-        </footer>
-        {/* Color legend */}
-        <div className="color-legend-fixed fixed bottom-0 left-0 z-40 w-full">
+        <footer className="shrink-0 border-t panel-bg">
+          <div className="flex justify-between items-center px-8 py-4">
+            <span className="text-xs font-mono muted-text capitalize">
+              {selectedAlgo}
+            </span>
+            <span className="text-xs font-mono text-brand">
+              {activeLen} / {MAX_QUEUE_SIZE} items
+            </span>
+          </div>
+          {/* Legend stays in the layout flow so it can never cover the queue */}
           <ColorLegend entries={QUEUE_LEGEND} className="px-4 py-1.5" />
-        </div>
+        </footer>
       </div>
     </AlgoBookShell>
   );

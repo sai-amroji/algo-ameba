@@ -51,6 +51,7 @@ const linearSearch = (bars: SearchBar[], target: number): SearchRunResult => {
 
   for (let index = 0; index < bars.length; index++) {
     const current = bars[index];
+    const isMatch = current.value === target;
     frames.push({
       states: { [current.id]: 'checking' },
       duration: 0.8,
@@ -59,7 +60,11 @@ const linearSearch = (bars: SearchBar[], target: number): SearchRunResult => {
         .filter((bar) => bar.id !== current.id)
         .map((bar) => bar.id),
       focusId: current.id,
-      phaseLabel: `Checking index ${index}: value ${current.value} ${current.value === target ? '= ' : '≠ '}${target}`,
+      phaseLabel: `Index ${index} (value ${current.value}): ${
+        isMatch
+          ? `Match found! Value equals target ${target}.`
+          : `Does not match target ${target}. Moving to next index.`
+      }`,
     });
 
     if (current.value === target) {
@@ -77,7 +82,7 @@ const linearSearch = (bars: SearchBar[], target: number): SearchRunResult => {
         .filter((bar) => bar.id !== foundId)
         .map((bar) => bar.id),
       focusId: foundId,
-      phaseLabel: `Found ${target}!`,
+      phaseLabel: `Success: Found target ${target} in ${frames.length} comparison(s)!`,
     });
   } else {
     frames.push({
@@ -85,7 +90,7 @@ const linearSearch = (bars: SearchBar[], target: number): SearchRunResult => {
       duration: 0.8,
       activeIds: [],
       discardedIds: bars.map((bar) => bar.id),
-      phaseLabel: `${target} not found in array`,
+      phaseLabel: `Target ${target} was not found after scanning all ${bars.length} elements.`,
     });
   }
 
@@ -121,7 +126,7 @@ const binarySearch = (bars: SearchBar[], target: number): SearchRunResult => {
       discardedIds: [],
       leftDiscardedIds: [],
       rightDiscardedIds: [],
-      phaseLabel: `Sorted array — searching for ${target}`,
+      phaseLabel: `Binary Search starts on sorted array. Searching for target ${target} across range [0..${sortedBars.length - 1}].`,
       offsets: buildOffsets(sortedBars, 0, sortedBars.length - 1),
     });
   }
@@ -149,6 +154,8 @@ const binarySearch = (bars: SearchBar[], target: number): SearchRunResult => {
 
     const offsets = buildOffsets(sortedBars, low, high, mid);
 
+    const isMatch = midBar.value === target;
+    const isSmaller = midBar.value < target;
     frames.push({
       states,
       duration: 1.8,
@@ -157,9 +164,13 @@ const binarySearch = (bars: SearchBar[], target: number): SearchRunResult => {
       leftDiscardedIds: [...eliminatedLeft],
       rightDiscardedIds: [...eliminatedRight],
       focusId: midBar.id,
-      phaseLabel: `Step ${stepNum}: mid = index ${mid}, value ${midBar.value} ${
-        midBar.value === target ? '=' : midBar.value < target ? '<' : '>'
-      } ${target}`,
+      phaseLabel: `Step ${stepNum} (Range [${low}..${high}]): Midpoint is index ${mid} (value ${midBar.value}). ${
+        isMatch
+          ? `Match! Value equals target ${target}.`
+          : isSmaller
+          ? `${midBar.value} < target (${target}) → Target must be in right half.`
+          : `${midBar.value} > target (${target}) → Target must be in left half.`
+      }`,
       offsets,
     });
 
@@ -188,7 +199,7 @@ const binarySearch = (bars: SearchBar[], target: number): SearchRunResult => {
         leftDiscardedIds: [...eliminatedLeft],
         rightDiscardedIds: [...eliminatedRight],
         focusId: midBar.id,
-        phaseLabel: `${midBar.value} < ${target} → eliminate left half [${low}…${mid}]`,
+        phaseLabel: `Eliminating left half [${low}..${mid}]: All values are ≤ ${midBar.value}. Next search window is [${mid + 1}..${high}].`,
         offsets: buildEliminateOffsets(sortedBars, low, mid, high, 'left'),
       });
 
@@ -212,7 +223,7 @@ const binarySearch = (bars: SearchBar[], target: number): SearchRunResult => {
         leftDiscardedIds: [...eliminatedLeft],
         rightDiscardedIds: [...eliminatedRight],
         focusId: midBar.id,
-        phaseLabel: `${midBar.value} > ${target} → eliminate right half [${mid}…${high}]`,
+        phaseLabel: `Eliminating right half [${mid}..${high}]: All values are ≥ ${midBar.value}. Next search window is [${low}..${mid - 1}].`,
         offsets: buildEliminateOffsets(sortedBars, low, mid, high, 'right'),
       });
 
@@ -239,7 +250,7 @@ const binarySearch = (bars: SearchBar[], target: number): SearchRunResult => {
       rightDiscardedIds: [...eliminatedRight],
       focusId: foundId,
       isFinalFound: true,
-      phaseLabel: `Found ${target} at index ${sortedBars.findIndex((b) => b.id === foundId)}!`,
+      phaseLabel: `Success: Found target ${target} at index ${sortedBars.findIndex((b) => b.id === foundId)} in ${stepNum} step(s)!`,
     });
   } else {
     frames.push({
@@ -252,7 +263,7 @@ const binarySearch = (bars: SearchBar[], target: number): SearchRunResult => {
       leftDiscardedIds: [...eliminatedLeft],
       rightDiscardedIds: [...eliminatedRight],
       isNotFound: true,
-      phaseLabel: `${target} not found in array`,
+      phaseLabel: `Search exhausted: Target ${target} not found in the array (range collapsed: low > high).`,
     });
   }
 

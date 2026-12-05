@@ -34,6 +34,13 @@ export interface AlgoImplementations {
   golang: string;
 }
 
+/**
+ * Maps animation step labels → highlighted line numbers per language.
+ * Lives here so adding a new algorithm only requires editing algoInfo.ts.
+ * Pages emit the current step label; AlgoBookShell does the lookup.
+ */
+export type CodeLineMap = Record<keyof AlgoImplementations, Record<string, number[]>>;
+
 export interface AlgoInfo {
   name: string;
   category: string;
@@ -41,6 +48,8 @@ export interface AlgoInfo {
   description: string;
   steps: string[];
   implementations: AlgoImplementations;
+  /** Optional — when present, the sidebar highlights the active lines in sync with the animation. */
+  codeLines?: CodeLineMap;
 }
 
 // ── Linear Search ───────────────────────────────────────────────────────────
@@ -93,6 +102,49 @@ export const BUBBLE_SORT_INFO: AlgoInfo = {
     'Stop early if no swaps occur in a pass (optimised).',
   ],
   implementations: bubbleSortImpl,
+  // step label → line numbers (1-indexed) in each language's code snippet
+  codeLines: {
+    python: {
+      start:   [1],
+      pass:    [3],
+      compare: [6],
+      swap:    [7],
+      placed:  [9],
+      done:    [11],
+    },
+    java: {
+      start:   [1],
+      pass:    [3],
+      compare: [6],
+      swap:    [8],
+      placed:  [13],
+      done:    [1],
+    },
+    cpp: {
+      start:   [1],
+      pass:    [3],
+      compare: [6],
+      swap:    [7],
+      placed:  [11],
+      done:    [1],
+    },
+    javascript: {
+      start:   [1],
+      pass:    [3],
+      compare: [6],
+      swap:    [7],
+      placed:  [11],
+      done:    [13],
+    },
+    golang: {
+      start:   [1],
+      pass:    [3],
+      compare: [6],
+      swap:    [7],
+      placed:  [11],
+      done:    [1],
+    },
+  },
 };
 
 // ── Selection Sort ──────────────────────────────────────────────────────────
@@ -179,6 +231,43 @@ export const DIJKSTRAS_INFO: AlgoInfo = {
     'Repeat until the priority queue is empty.',
   ],
   implementations: dijstrasImpl,
+  codeLines: {
+    python: {
+      init: [4, 5, 6, 7],
+      start: [6, 7],
+      relax: [15, 16, 17, 18],
+      path: [17],
+      done: [20],
+    },
+    java: {
+      init: [4, 5, 6, 7, 9, 10],
+      start: [7, 10],
+      relax: [19, 23, 24, 25],
+      path: [24],
+      done: [32],
+    },
+    cpp: {
+      init: [7, 8, 10, 11],
+      start: [8, 11],
+      relax: [20, 24, 25, 26],
+      path: [25],
+      done: [31],
+    },
+    javascript: {
+      init: [2, 3, 4, 7],
+      start: [4, 7],
+      relax: [15, 16, 17, 18],
+      path: [17],
+      done: [23],
+    },
+    golang: {
+      init: [21, 22, 23, 24, 25, 27, 28],
+      start: [25, 28],
+      relax: [38, 40, 41, 42],
+      path: [41],
+      done: [46],
+    },
+  },
 };
 
 // ── Prim's ──────────────────────────────────────────────────────────────────
@@ -197,6 +286,38 @@ export const PRIMS_INFO: AlgoInfo = {
     'Repeat until all nodes are visited.',
   ],
   implementations: primsImpl,
+  codeLines: {
+    python: {
+      init: [4, 5, 6],
+      start: [4],
+      visit: [9, 14, 15],
+      done: [21],
+    },
+    java: {
+      init: [5, 6, 7, 9],
+      start: [9],
+      visit: [12, 17, 18],
+      done: [27],
+    },
+    cpp: {
+      init: [7, 8, 9, 11],
+      start: [11],
+      visit: [14, 15, 20, 21],
+      done: [30],
+    },
+    javascript: {
+      init: [2, 3, 4],
+      start: [2],
+      visit: [8, 12, 13],
+      done: [22],
+    },
+    golang: {
+      init: [20, 21, 22, 24],
+      start: [24],
+      visit: [27, 30, 31],
+      done: [40],
+    },
+  },
 };
 
 // ── Kruskal's ───────────────────────────────────────────────────────────────
@@ -215,6 +336,38 @@ export const KRUSKALS_INFO: AlgoInfo = {
     'Repeat until the MST contains V-1 edges.',
   ],
   implementations: kruskalsImpl,
+  codeLines: {
+    python: {
+      init: [24, 25, 26, 28],
+      start: [25],
+      edge: [30, 31, 32, 33],
+      done: [35],
+    },
+    java: {
+      init: [35, 36, 37, 40],
+      start: [36],
+      edge: [42, 43, 44, 45],
+      done: [49],
+    },
+    cpp: {
+      init: [36, 37, 38, 41, 42, 43],
+      start: [37],
+      edge: [45, 46, 47, 48],
+      done: [52],
+    },
+    javascript: {
+      init: [28, 29, 30, 33],
+      start: [29],
+      edge: [35, 36, 37, 38],
+      done: [42],
+    },
+    golang: {
+      init: [42, 43, 44, 47, 48, 49],
+      start: [43],
+      edge: [51, 52, 53, 54, 55],
+      done: [59],
+    },
+  },
 };
 
 // ── Heap Push ────────────────────────────────────────────────────────────────
@@ -384,6 +537,38 @@ export const BFS_INFO: AlgoInfo = {
     'Result: nodes are visited in order of increasing distance from the start.',
   ],
   implementations: bfsImpl,
+  codeLines: {
+    python: {
+      init: [9, 10, 11],
+      start: [10, 11],
+      explore: [15, 16, 17, 18],
+      done: [12],
+    },
+    java: {
+      init: [5, 6, 7],
+      start: [8, 9],
+      explore: [13, 14, 15, 16],
+      done: [10],
+    },
+    cpp: {
+      init: [8, 9, 10],
+      start: [11, 12],
+      explore: [16, 17, 18, 19],
+      done: [13],
+    },
+    javascript: {
+      init: [10, 11, 12],
+      start: [11, 12],
+      explore: [16, 17, 18, 19],
+      done: [13],
+    },
+    golang: {
+      init: [7, 8, 9],
+      start: [8, 9],
+      explore: [14, 15, 16, 17],
+      done: [10],
+    },
+  },
 };
 
 // ── DFS ──────────────────────────────────────────────────────────────────────
@@ -401,6 +586,38 @@ export const DFS_INFO: AlgoInfo = {
     'Result: a depth-first traversal that explores full paths before backtracking.',
   ],
   implementations: dfsImpl,
+  codeLines: {
+    python: {
+      init: [9, 10, 11],
+      start: [12],
+      visit: [12, 13, 14],
+      done: [9],
+    },
+    java: {
+      init: [5],
+      start: [6],
+      visit: [6, 7, 8],
+      done: [5],
+    },
+    cpp: {
+      init: [7],
+      start: [8],
+      visit: [8, 9, 10],
+      done: [7],
+    },
+    javascript: {
+      init: [10],
+      start: [11],
+      visit: [11, 12, 13],
+      done: [10],
+    },
+    golang: {
+      init: [7],
+      start: [8],
+      visit: [8, 9, 10],
+      done: [7],
+    },
+  },
 };
 
 // ── Lookup Maps (page key → AlgoInfo) ────────────────────────────────────────

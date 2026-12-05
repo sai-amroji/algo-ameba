@@ -25,3 +25,5 @@ dist-ssr
 src/examples
 src/components/examples/*
 src/components/ShapesOverlays.tsx
+docs/
+refs/

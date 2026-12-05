@@ -12,13 +12,23 @@ type AlgoBookShellProps = {
   children: ReactNode;
   algoInfo: AlgoInfo | null;
   helper?: Omit<FloatingHelperProps, 'boundsRef'>;
+  /** Current animation step label — used to highlight matching code lines. */
+  currentStep?: string | null;
 };
 
 /** Side-by-side viz + algorithm reference panel. */
-const AlgoBookShell = ({ children, algoInfo, helper }: AlgoBookShellProps) => {
+const AlgoBookShell = ({ children, algoInfo, helper, currentStep }: AlgoBookShellProps) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  // Language tab lifted here so it persists across sidebar open/close
+  // and so the shell can derive highlighted lines for the active language.
+  const [activeLang, setActiveLang] = useState<keyof AlgoInfo['implementations']>('python');
   const vizRef = useRef<HTMLDivElement>(null);
   const bookBtnRef = useRef<HTMLButtonElement>(null);
+
+  // Derive highlighted lines from the current step key + active language.
+  // This is the central lookup — pages only emit a step label string.
+  const highlightedLines: number[] =
+    (currentStep && algoInfo?.codeLines?.[activeLang]?.[currentStep]) || [];
 
   // Fade the reference button in once algoInfo is available
   useGSAP(
@@ -68,6 +78,9 @@ const AlgoBookShell = ({ children, algoInfo, helper }: AlgoBookShellProps) => {
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
         algoInfo={algoInfo}
+        highlightedLines={highlightedLines}
+        activeLang={activeLang}
+        onLangChange={setActiveLang}
       />
     </div>
   );

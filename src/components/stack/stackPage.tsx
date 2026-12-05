@@ -34,6 +34,12 @@ const ALGO_OPTIONS: string[] = [
   'monotonic dec stack',
 ];
 
+const ALGO_LABELS: Record<string, string> = {
+  stack: 'Standard Stack (LIFO)',
+  'monotonic inc stack': 'Monotonic Increasing Stack',
+  'monotonic dec stack': 'Monotonic Decreasing Stack',
+};
+
 const OPERATION_LABELS: Record<string, string> = {
   push: 'Push',
   pop: 'Pop',
@@ -70,7 +76,7 @@ const StackPage = () => {
   }, []);
 
   const generateRandom = () => {
-    setPhaseLabel('Generated a random stack');
+    setPhaseLabel(`Generated a random ${ALGO_LABELS[algo] ?? 'stack'}.`);
     setStack([]);
     itemRefs.current.clear();
     uid = 0;
@@ -123,14 +129,14 @@ const StackPage = () => {
     }
 
     if (isFull) {
-      setPhaseLabel('Cannot push: Stack is full');
+      setPhaseLabel('Cannot push: Stack has reached maximum capacity (15 items).');
       return toast('Stack is full!', {
         position: 'bottom-right',
         closeButton: true,
       });
     }
 
-    setPhaseLabel(`Pushing ${value} onto the stack`);
+    setPhaseLabel(`Push: Adding ${value} to the top of the stack (LIFO: Last-In, First-Out).`);
     const item = makeItem(value);
     setStack((prev) => [item, ...prev]);
     setTimeout(() => {
@@ -146,14 +152,14 @@ const StackPage = () => {
 
   const pop = () => {
     if (isEmpty) {
-      setPhaseLabel('Cannot pop: Stack is empty');
+      setPhaseLabel('Cannot pop: Stack is currently empty (underflow).');
       return toast('Stack is empty!', {
         position: 'bottom-right',
         closeButton: true,
       });
     }
     const target = activeS[0];
-    setPhaseLabel(`Popping ${target.value} from the top of the stack`);
+    setPhaseLabel(`Pop: Removing ${target.value} from the top of the stack.`);
     const el = getRef(target.id);
     if (!el) return;
     markExiting(target.id);
@@ -176,14 +182,14 @@ const StackPage = () => {
 
   const peek = () => {
     if (isEmpty) {
-      setPhaseLabel('Cannot peek: Stack is empty');
+      setPhaseLabel('Cannot peek: Stack is currently empty.');
       return toast('Stack is empty!', {
         position: 'bottom-right',
         closeButton: true,
       });
     }
     const target = activeS[0];
-    setPhaseLabel(`Peek → Top value is ${target.value}`);
+    setPhaseLabel(`Peek: Inspecting top element (${target.value}) without removing it.`);
     const el = getRef(target.id);
     if (el) {
       // 1. Lift the top card and flash the brand border
@@ -254,13 +260,13 @@ const StackPage = () => {
 
   const monotonicStack = (value: number, isInc: boolean) => {
     if (activeS.length === 0) {
-      setPhaseLabel(`Stack is empty, pushing ${value}`);
+      setPhaseLabel(`Stack is empty. Pushing first element (${value}) to baseline.`);
       push(value, true);
       return;
     }
 
     if (isFull) {
-      setPhaseLabel('Cannot push: Stack is full');
+      setPhaseLabel('Cannot push: Stack has reached maximum capacity.');
       return toast('Stack full', {
         position: 'bottom-right',
         closeButton: true,
@@ -276,13 +282,17 @@ const StackPage = () => {
     }
 
     if (popCount === 0) {
-      setPhaseLabel(`Pushing ${value} (maintains monotonic property)`);
+      const mode = isInc ? 'increasing' : 'decreasing';
+      setPhaseLabel(
+        `Pushing ${value}: Maintains monotonic ${mode} property (no elements need to be popped).`
+      );
       push(value, true);
       return;
     }
 
+    const mode = isInc ? 'increasing' : 'decreasing';
     setPhaseLabel(
-      `Popping ${popCount} item(s) to maintain monotonic property, then pushing ${value}`
+      `Popping ${popCount} element(s) that violate the monotonic ${mode} invariant, then pushing ${value}.`
     );
 
     // 2. Animate the pops sequentially
@@ -290,8 +300,9 @@ const StackPage = () => {
 
     const processPops = async () => {
       for (const target of itemsToPop) {
+        const symbol = isInc ? '≥' : '≤';
         setPhaseLabel(
-          `${target.value} ${isInc ? '<' : '>'} ${value} breaks monotonic property. Popping.`
+          `Monotonic violation: Top element ${target.value} ${symbol} ${value}. Popping ${target.value} to restore order.`
         );
 
         const el = getRef(target.id);
@@ -320,7 +331,7 @@ const StackPage = () => {
         }
       }
 
-      setPhaseLabel(`Pushing ${value} to Stack`);
+      setPhaseLabel(`Push: Placed ${value} onto the stack.`);
       const item = makeItem(value);
       setStack((prev) => [item, ...prev]);
 
@@ -398,9 +409,9 @@ const StackPage = () => {
         defaultVisible: true,
       }}
     >
-      <div className="min-h-screen flex flex-col bg-background">
+      <div className="flex h-full min-h-0 flex-col bg-background">
         {/* Navbar */}
-        <div className="algo-toolbar">
+        <div className="algo-toolbar shrink-0">
           <div className="flex items-center gap-3">
             <LibraryBackButton />
             <Input
@@ -442,15 +453,15 @@ const StackPage = () => {
           </div>
 
           <Select value={algo} onValueChange={handleAlgoChange}>
-            <SelectTrigger className="w-44 select-trigger">
+            <SelectTrigger className="w-56 select-trigger">
               <SelectValue placeholder="Select type" />
             </SelectTrigger>
             <SelectContent className="select-content">
               <SelectGroup>
-                <SelectLabel>Stack</SelectLabel>
+                <SelectLabel>Stack Type</SelectLabel>
                 {ALGO_OPTIONS.map((a) => (
                   <SelectItem key={a} value={a}>
-                    {a}
+                    {ALGO_LABELS[a] ?? a}
                   </SelectItem>
                 ))}
               </SelectGroup>
@@ -459,15 +470,16 @@ const StackPage = () => {
         </div>
 
         {/* Main canvas */}
-        <div className="flex-1 flex canvas border-0 justify-center items-start pt-10 px-8">
-          <div className="flex flex-col items-center gap-2">
+        <div className="flex min-h-0 flex-1 canvas border-0 justify-center items-stretch px-4 pt-6 sm:px-8">
+          <div className="flex h-full min-h-0 w-full max-w-xs flex-col items-center gap-2">
             {/* TOP label */}
             <span className="text-[11px] font-mono mb-1 muted-text">Top ↓</span>
 
-            {/* Stack column */}
+            {/* Stack column — fills the space left between toolbar and
+                footer so every pushed item stays inside the card. */}
             <div
               ref={containerRef}
-              className="w-72 flex flex-col items-center gap-2 min-h-[480px] max-h-[620px] overflow-y-auto
+              className="w-full flex flex-1 min-h-0 flex-col items-center gap-2 overflow-y-auto
               border-2 rounded-2xl viz-canvas px-4 py-5"
             >
               {stack.length === 0 && (
@@ -516,18 +528,18 @@ const StackPage = () => {
         </div>
 
         {/* Footer */}
-        <footer className="px-8 py-4 border-0  flex justify-between items-center panel-bg">
-          <span className="text-xs font-mono muted-text">
-            {algo.toUpperCase()}
-          </span>
-          <span className="text-xs font-mono text-brand">
-            {activeS.length} / 10 items
-          </span>
-        </footer>
-        {/* Color legend */}
-        <div className="color-legend-fixed fixed bottom-0 left-0 z-40 w-full">
+        <footer className="shrink-0 border-0 panel-bg">
+          <div className="flex justify-between items-center px-8 py-4">
+            <span className="text-xs font-mono muted-text">
+              {algo.toUpperCase()}
+            </span>
+            <span className="text-xs font-mono text-brand">
+              {activeS.length} / {MAX_STACK_SIZE} items
+            </span>
+          </div>
+          {/* Legend stays in the layout flow so it can never cover the card */}
           <ColorLegend entries={STACK_LEGEND} className="px-4 py-1.5" />
-        </div>
+        </footer>
       </div>
     </AlgoBookShell>
   );
